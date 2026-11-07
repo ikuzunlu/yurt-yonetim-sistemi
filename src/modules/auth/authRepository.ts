@@ -32,6 +32,18 @@ export async function ensureSeeded(): Promise<void> {
   await writeJson(SEEDED_KEY, true);
 }
 
+/**
+ * Önceki sürümde görevli test hesabının adı "Ayşe Demir" idi; zaten kurulu cihazlarda
+ * bu hesabın adı seed.ts'deki güncel adla değiştirilir. Kullanıcının değiştirdiği adlara dokunmaz.
+ */
+export async function renameLegacySeedUsers(): Promise<void> {
+  const legacy: Record<string, string> = { 'gorevli@yurt.edu.tr': 'Ayşe Demir' };
+  for (const u of await users.all()) {
+    const current = SEED_USERS.find((s) => s.email === u.email);
+    if (current && legacy[u.email] === u.fullName) await users.update(u.id, { fullName: current.fullName });
+  }
+}
+
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }

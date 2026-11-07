@@ -11,6 +11,7 @@ import * as rooms from './rooms/roomRepository';
  */
 export async function ensureAllSeeded(): Promise<void> {
   await auth.ensureSeeded();
+  await auth.renameLegacySeedUsers();
   await rooms.ensureSeeded();
   await menu.ensureSeeded();
   await announcements.ensureSeeded();

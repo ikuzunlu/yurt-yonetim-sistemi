@@ -15,6 +15,6 @@ export interface SeedUser {
 export const SEED_USERS: SeedUser[] = [
   { email: 'ogrenci@yurt.edu.tr', password: 'ogrenci123', fullName: 'Ahmet Yılmaz', role: 'ogrenci', phone: '0555 000 00 01' },
   { email: 'ogrenci2@yurt.edu.tr', password: 'ogrenci123', fullName: 'Mehmet Kaya', role: 'ogrenci', phone: '0555 000 00 02' },
-  { email: 'gorevli@yurt.edu.tr', password: 'gorevli123', fullName: 'Ayşe Demir', role: 'gorevli' },
+  { email: 'gorevli@yurt.edu.tr', password: 'gorevli123', fullName: 'Osman Kalkan', role: 'gorevli' },
   { email: 'teknik@yurt.edu.tr', password: 'teknik123', fullName: 'Hasan Çelik', role: 'teknik' },
 ];
