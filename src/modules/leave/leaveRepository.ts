@@ -1,6 +1,6 @@
 import { AppError, collection } from '@/core/collection';
 import { newId } from '@/core/crypto';
-import { nowIso, parseTrDate, todayIso } from '@/core/dates';
+import { nowIso, todayIso } from '@/core/dates';
 import { userMap } from '@/modules/auth/authRepository';
 
 export type LeaveStatus = 'beklemede' | 'onaylandi' | 'reddedildi';
@@ -33,18 +33,22 @@ export interface LeaveWithStudent extends LeaveRequest {
 const leaves = collection<LeaveRequest>('leave-requests');
 
 export interface NewLeaveInput {
-  /** "GG.AA.YYYY" */
-  start: string;
-  end: string;
+  /** ISO gün "YYYY-AA-GG" (takvimden seçilir) */
+  start: string | null;
+  end: string | null;
   address: string;
+}
+
+function isIsoDay(v: string | null): v is string {
+  return !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
 }
 
 /** FR-11: öğrenci izin talebi oluşturur; talep "Beklemede" başlar. */
 export async function createLeave(studentId: string, input: NewLeaveInput): Promise<LeaveRequest> {
-  const startDate = parseTrDate(input.start);
-  const endDate = parseTrDate(input.end);
-  if (!startDate) throw new AppError('Başlangıç tarihini GG.AA.YYYY biçiminde girin.');
-  if (!endDate) throw new AppError('Bitiş tarihini GG.AA.YYYY biçiminde girin.');
+  const startDate = isIsoDay(input.start) ? input.start : null;
+  const endDate = isIsoDay(input.end) ? input.end : null;
+  if (!startDate) throw new AppError('Başlangıç tarihini takvimden seçin.');
+  if (!endDate) throw new AppError('Bitiş tarihini takvimden seçin.');
   if (startDate < todayIso()) throw new AppError('Başlangıç tarihi geçmişte olamaz.');
   if (endDate < startDate) throw new AppError('Bitiş tarihi başlangıçtan önce olamaz.');
   const address = input.address.trim();

@@ -406,7 +406,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md + 2,
     paddingHorizontal: spacing.md,
   },
-  input: { flex: 1, minHeight: 50, fontSize: 16, outlineWidth: 0 } as TextStyle,
+  // outline*: tarayıcıdaki turuncu odak çerçevesini kapatır (telefonda etkisiz)
+  input: { flex: 1, minHeight: 50, fontSize: 16, outlineWidth: 0, outlineStyle: 'none' } as unknown as TextStyle,
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: spacing.lg, gap: 6 },
   badge: {
     flexDirection: 'row',

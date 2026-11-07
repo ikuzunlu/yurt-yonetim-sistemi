@@ -1,20 +1,21 @@
-import { goBackOr } from '@/core/navigation';
 import { useState } from 'react';
 
+import { DateRangeField } from '@/components/DateRangeField';
 import { AppText, Button, ErrorText, Screen, TextField } from '@/components/ui';
 import { AppError } from '@/core/collection';
+import { goBackOr } from '@/core/navigation';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
 import { createLeave } from '@/modules/leave/leaveRepository';
 
-/** FR-11 / US-01: izin talebi formu. */
+/** FR-11 / US-01: izin talebi formu; tarihler takvimden seçilir. */
 export default function NewLeaveScreen() {
   return <RoleGate roles={['ogrenci']}>{(user) => <NewLeave user={user} />}</RoleGate>;
 }
 
 function NewLeave({ user }: { user: PublicUser }) {
-  const [start, setStart] = useState('');
-  const [end, setEnd] = useState('');
+  const [start, setStart] = useState<string | null>(null);
+  const [end, setEnd] = useState<string | null>(null);
   const [address, setAddress] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -34,21 +35,13 @@ function NewLeave({ user }: { user: PublicUser }) {
 
   return (
     <Screen title="Yeni İzin" subtitle="Nereye, ne zaman gidiyorsun?" accent="leave">
-      <TextField
-        label="Başlangıç tarihi"
-        icon="calendar-outline"
-        placeholder="GG.AA.YYYY"
-        value={start}
-        onChangeText={setStart}
-        keyboardType="numbers-and-punctuation"
-      />
-      <TextField
-        label="Bitiş tarihi"
-        icon="calendar-outline"
-        placeholder="GG.AA.YYYY"
-        value={end}
-        onChangeText={setEnd}
-        keyboardType="numbers-and-punctuation"
+      <DateRangeField
+        start={start}
+        end={end}
+        onChange={(s, e) => {
+          setStart(s);
+          setEnd(e);
+        }}
       />
       <TextField
         label="Gidilecek adres"
