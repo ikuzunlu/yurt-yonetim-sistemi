@@ -87,6 +87,18 @@ async function withNames(list: Fault[]): Promise<FaultWithNames[]> {
   }));
 }
 
+/**
+ * Öğrenci odaya yerleştirilmeden önce bildirdiği arızalarda oda bilgisi boş kalır; bu yüzden
+ * oda arkadaşları onları göremez. Öğrenci sonradan bir odaya yerleşince bu arızalar o odaya bağlanır.
+ */
+async function backfillRoomNumbers(): Promise<void> {
+  const missing = (await faults.all()).filter((f) => f.roomNumber === null);
+  for (const f of missing) {
+    const room = await getMyRoom(f.studentId);
+    if (room) await faults.update(f.id, { roomNumber: room.number });
+  }
+}
+
 /** Bildirilme zamanına göre: en eski üstte, yeni bildirimler alta eklenir. */
 function oldestFirst(a: Fault, b: Fault) {
   return a.createdAt.localeCompare(b.createdAt);
@@ -97,6 +109,7 @@ function oldestFirst(a: Fault, b: Fault) {
  * (oda arkadaşı bildirmiş olsa da). Böylece aynı arıza tekrar tekrar bildirilmez. En eski üstte.
  */
 export async function listMyFaults(studentId: string): Promise<FaultWithNames[]> {
+  await backfillRoomNumbers();
   const room = (await getMyRoom(studentId))?.number ?? null;
   const visible = (await faults.all())
     .filter((f) => f.studentId === studentId || (room !== null && f.roomNumber === room))
@@ -113,6 +126,7 @@ export async function listOpenRoomFaults(studentId: string): Promise<FaultWithNa
 
 /** FR-18 / US-05: yalnızca bu teknik personele atanan talepler, en eski üstte. */
 export async function listAssignedFaults(techId: string): Promise<FaultWithNames[]> {
+  await backfillRoomNumbers();
   const mine = (await faults.all()).filter((f) => f.assigneeId === techId).sort(oldestFirst);
   return withNames(mine);
 }
