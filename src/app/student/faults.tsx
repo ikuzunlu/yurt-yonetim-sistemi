@@ -28,19 +28,21 @@ function MyFaults({ user }: { user: PublicUser }) {
       accent="faults"
       onRefresh={reload}>
       <Button title="Yeni arıza bildir" icon="add-circle-outline" onPress={() => router.push('/student/faults/new')} />
-      {data?.length === 0 ? (
-        <EmptyState icon="construct-outline" text="Odan için henüz arıza bildirimi yok." />
-      ) : (
-        <>
-          <FaultStatusTabs faults={data ?? []} value={tab} onChange={setTab} />
-          {data && visible.length === 0 && (
-            <EmptyState icon="file-tray-outline" text={`"${FAULT_STATUS_LABELS[tab]}" durumunda arıza yok.`} />
-          )}
-          {visible.map((f) => (
-            <StudentFaultCard key={f.id} fault={f} mine={f.studentId === user.id} />
-          ))}
-        </>
+      {/* Sekmeler her zaman görünür; hiç arıza yokken de sayılar 0 olarak çıkar. */}
+      <FaultStatusTabs faults={data ?? []} value={tab} onChange={setTab} />
+      {data && visible.length === 0 && (
+        <EmptyState
+          icon={data.length === 0 ? 'construct-outline' : 'file-tray-outline'}
+          text={
+            data.length === 0
+              ? 'Odan için henüz arıza bildirimi yok.'
+              : `"${FAULT_STATUS_LABELS[tab]}" durumunda arıza yok.`
+          }
+        />
       )}
+      {visible.map((f) => (
+        <StudentFaultCard key={f.id} fault={f} mine={f.studentId === user.id} />
+      ))}
     </Screen>
   );
 }
