@@ -92,10 +92,23 @@ function oldestFirst(a: Fault, b: Fault) {
   return a.createdAt.localeCompare(b.createdAt);
 }
 
-/** Öğrencinin kendi bildirimleri, en eski üstte. */
+/**
+ * Öğrencinin gördüğü arızalar: kendi bildirdikleri + şu an kaldığı odaya bildirilenler
+ * (oda arkadaşı bildirmiş olsa da). Böylece aynı arıza tekrar tekrar bildirilmez. En eski üstte.
+ */
 export async function listMyFaults(studentId: string): Promise<FaultWithNames[]> {
-  const mine = (await faults.all()).filter((f) => f.studentId === studentId).sort(oldestFirst);
-  return withNames(mine);
+  const room = (await getMyRoom(studentId))?.number ?? null;
+  const visible = (await faults.all())
+    .filter((f) => f.studentId === studentId || (room !== null && f.roomNumber === room))
+    .sort(oldestFirst);
+  return withNames(visible);
+}
+
+/** Öğrencinin odasında henüz çözülmemiş arızalar (yeni bildirim formunda uyarı için). */
+export async function listOpenRoomFaults(studentId: string): Promise<FaultWithNames[]> {
+  const room = (await getMyRoom(studentId))?.number ?? null;
+  if (room === null) return [];
+  return (await listMyFaults(studentId)).filter((f) => f.status !== 'cozuldu' && f.roomNumber === room);
 }
 
 /** FR-18 / US-05: yalnızca bu teknik personele atanan talepler, en eski üstte. */
