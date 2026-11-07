@@ -67,6 +67,54 @@ export async function assignStudent(studentId: string, roomId: string, bed: numb
   await assignments.replaceAll(rest);
 }
 
+/**
+ * Yerleşik bir öğrencinin yatağını değiştirir (aynı odada ya da başka odaya).
+ * Hedef yatak boşsa öğrenci oraya taşınır; doluysa iki öğrenci yer değiştirir.
+ * Her iki durumda da bir yatakta tek öğrenci kuralı (FR-07) korunur.
+ */
+export async function moveStudent(studentId: string, roomId: string, bed: number): Promise<'moved' | 'swapped'> {
+  const room = await rooms.get(roomId);
+  if (!room) throw new AppError('Oda bulunamadı.');
+  if (!Number.isInteger(bed) || bed < 1 || bed > room.capacity) throw new AppError('Geçersiz yatak numarası.');
+
+  const all = await assignments.all();
+  const mine = all.find((a) => a.studentId === studentId);
+  if (!mine) throw new AppError('Öğrencinin bir yatağı yok; önce atama yapın.');
+  if (mine.roomId === roomId && mine.bed === bed) throw new AppError('Öğrenci zaten bu yatakta.');
+
+  const other = all.find((a) => a.roomId === roomId && a.bed === bed);
+  const updated = all.map((a) => {
+    if (a.id === mine.id) return { ...a, roomId, bed };
+    if (other && a.id === other.id) return { ...a, roomId: mine.roomId, bed: mine.bed };
+    return a;
+  });
+  await assignments.replaceAll(updated);
+  return other ? 'swapped' : 'moved';
+}
+
+export interface BedOption {
+  roomId: string;
+  roomNumber: string;
+  floor: number;
+  bed: number;
+  occupantId: string | null;
+  occupantName: string | null;
+}
+
+/** Taşıma ekranı için tüm yataklar (boş ve dolu), oda sırasıyla. */
+export async function listBedOptions(): Promise<BedOption[]> {
+  return (await listRooms()).flatMap((r) =>
+    r.beds.map((b) => ({
+      roomId: r.id,
+      roomNumber: r.number,
+      floor: r.floor,
+      bed: b.bed,
+      occupantId: b.student?.id ?? null,
+      occupantName: b.student?.fullName ?? null,
+    })),
+  );
+}
+
 export async function unassignStudent(studentId: string): Promise<void> {
   await assignments.replaceAll((await assignments.all()).filter((a) => a.studentId !== studentId));
 }
