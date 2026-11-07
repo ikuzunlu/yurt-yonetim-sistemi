@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { AppText, Button, Card, EmptyState, IconBubble, Meta, Row, Screen, useToneColor } from '@/components/ui';
@@ -8,8 +8,14 @@ import { ACCENTS } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
-import { FAULT_CATEGORY_LABELS, listMyFaults, type FaultWithNames } from '@/modules/faults/faultRepository';
-import { FAULT_CATEGORY_ICONS, FAULT_TONES, FaultStatusBadge } from '@/modules/faults/FaultStatusBadge';
+import {
+  FAULT_CATEGORY_LABELS,
+  FAULT_STATUS_LABELS,
+  listMyFaults,
+  type FaultStatus,
+  type FaultWithNames,
+} from '@/modules/faults/faultRepository';
+import { FAULT_CATEGORY_ICONS, FAULT_TONES, FaultStatusBadge, FaultStatusTabs } from '@/modules/faults/FaultStatusBadge';
 
 /** Öğrencinin arıza bildirimleri ve güncel durumları. */
 export default function MyFaultsScreen() {
@@ -19,12 +25,26 @@ export default function MyFaultsScreen() {
 function MyFaults({ user }: { user: PublicUser }) {
   const load = useCallback(() => listMyFaults(user.id), [user.id]);
   const { data, reload } = useFocusData(load);
+  const [tab, setTab] = useState<FaultStatus>('beklemede');
+  // Liste en eski üstte sıralı gelir; seçili duruma göre süzülür.
+  const visible = data?.filter((f) => f.status === tab) ?? [];
 
   return (
     <Screen title="Arıza Bildirimleri" subtitle="Bildirdiğin sorunların durumu" accent="faults" onRefresh={reload}>
       <Button title="Yeni arıza bildir" icon="add-circle-outline" onPress={() => router.push('/student/faults/new')} />
-      {data?.length === 0 && <EmptyState icon="construct-outline" text="Henüz arıza bildirimin yok." />}
-      {data?.map((f) => <FaultCard key={f.id} fault={f} />)}
+      {data?.length === 0 ? (
+        <EmptyState icon="construct-outline" text="Henüz arıza bildirimin yok." />
+      ) : (
+        <>
+          <FaultStatusTabs faults={data ?? []} value={tab} onChange={setTab} />
+          {data && visible.length === 0 && (
+            <EmptyState icon="file-tray-outline" text={`"${FAULT_STATUS_LABELS[tab]}" durumunda bildirimin yok.`} />
+          )}
+          {visible.map((f) => (
+            <FaultCard key={f.id} fault={f} />
+          ))}
+        </>
+      )}
     </Screen>
   );
 }

@@ -309,6 +309,51 @@ export function Choice<T extends string | number>({
   );
 }
 
+/** Sekme düğmeleri (ör. Beklemede / İşlemde / Çözüldü); her sekmede isteğe bağlı sayı rozeti. */
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+}: {
+  tabs: { value: T; label: string; icon?: IconName; count?: number; color?: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  const c = useColors();
+  return (
+    <View style={[styles.tabs, { backgroundColor: c.surfaceAlt }]}>
+      {tabs.map((t) => {
+        const selected = t.value === value;
+        const color = t.color ?? c.primary;
+        return (
+          <Pressable
+            key={t.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(t.value)}
+            style={[styles.tab, selected && { backgroundColor: c.surface, boxShadow: c.shadow }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              {t.icon ? <Ionicons name={t.icon} size={15} color={selected ? color : c.textMuted} /> : null}
+              <Text
+                numberOfLines={1}
+                style={{ color: selected ? c.text : c.textMuted, fontWeight: selected ? '700' : '600', fontSize: 13 }}>
+                {t.label}
+              </Text>
+            </View>
+            {t.count !== undefined && (
+              <View style={[styles.tabCount, { backgroundColor: selected ? color : tint(c.textMuted, 0.2) }]}>
+                <Text style={{ color: selected ? '#FFFFFF' : c.textMuted, fontSize: 11, fontWeight: '800' }}>
+                  {t.count}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function EmptyState({ text, icon = 'file-tray-outline' }: { text: string; icon?: IconName }) {
   const c = useColors();
   return (
@@ -428,5 +473,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
   },
+  tabs: { flexDirection: 'row', padding: 4, borderRadius: radius.md + 2, gap: 4 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderRadius: radius.md },
+  tabCount: { minWidth: 22, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
 });

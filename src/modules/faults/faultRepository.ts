@@ -87,21 +87,20 @@ async function withNames(list: Fault[]): Promise<FaultWithNames[]> {
   }));
 }
 
-/** Öğrencinin kendi bildirimleri, en yenisi üstte. */
+/** Bildirilme zamanına göre: en eski üstte, yeni bildirimler alta eklenir. */
+function oldestFirst(a: Fault, b: Fault) {
+  return a.createdAt.localeCompare(b.createdAt);
+}
+
+/** Öğrencinin kendi bildirimleri, en eski üstte. */
 export async function listMyFaults(studentId: string): Promise<FaultWithNames[]> {
-  const mine = (await faults.all())
-    .filter((f) => f.studentId === studentId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const mine = (await faults.all()).filter((f) => f.studentId === studentId).sort(oldestFirst);
   return withNames(mine);
 }
 
-const STATUS_ORDER: Record<FaultStatus, number> = { beklemede: 0, islemde: 1, cozuldu: 2 };
-
-/** FR-18 / US-05: yalnızca bu teknik personele atanan talepler; açık olanlar ve eskiler üstte. */
+/** FR-18 / US-05: yalnızca bu teknik personele atanan talepler, en eski üstte. */
 export async function listAssignedFaults(techId: string): Promise<FaultWithNames[]> {
-  const mine = (await faults.all())
-    .filter((f) => f.assigneeId === techId)
-    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.createdAt.localeCompare(b.createdAt));
+  const mine = (await faults.all()).filter((f) => f.assigneeId === techId).sort(oldestFirst);
   return withNames(mine);
 }
 
