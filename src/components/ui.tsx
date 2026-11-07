@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -70,39 +71,250 @@ export function Screen({
   onRefresh?: () => void;
 }) {
   const c = useColors();
-  const a = accent ? ACCENTS[accent] : null;
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          title: a ? '' : title,
-          headerBackTitle: 'Geri',
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: c.background },
-          headerTintColor: c.text,
-          headerTitleStyle: { fontWeight: '700' },
-        }}
-      />
+      <ScreenHeader title={title} accent={accent} />
       <ScrollView
-        contentContainerStyle={{ padding: spacing.lg, paddingTop: a ? 0 : spacing.lg, gap: spacing.md, paddingBottom: 48 }}
+        contentContainerStyle={{ padding: spacing.lg, paddingTop: accent ? 0 : spacing.lg, gap: spacing.md, paddingBottom: 48 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={false} onRefresh={onRefresh} /> : undefined}>
-        {a && (
-          <View style={styles.hero}>
-            <IconBubble icon={a.icon} color={a.color} size={52} />
-            <View style={{ flex: 1 }}>
-              <AppText variant="title" style={{ fontSize: 24 }}>
-                {title}
-              </AppText>
-              {subtitle ? <AppText muted>{subtitle}</AppText> : null}
-            </View>
-          </View>
-        )}
+        <Hero title={title} subtitle={subtitle} accent={accent} />
         {children}
       </ScrollView>
     </View>
   );
+}
+
+function ScreenHeader({ title, accent }: { title: string; accent?: AccentKey }) {
+  const c = useColors();
+  return (
+    <Stack.Screen
+      options={{
+        headerShown: true,
+        title: accent ? '' : title,
+        headerBackTitle: 'Geri',
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: c.background },
+        headerTintColor: c.text,
+        headerTitleStyle: { fontWeight: '700' },
+      }}
+    />
+  );
+}
+
+function Hero({ title, subtitle, accent }: { title: string; subtitle?: string; accent?: AccentKey }) {
+  if (!accent) return null;
+  const a = ACCENTS[accent];
+  return (
+    <View style={styles.hero}>
+      <IconBubble icon={a.icon} color={a.color} size={52} />
+      <View style={{ flex: 1 }}>
+        <AppText variant="title" style={{ fontSize: 24 }}>
+          {title}
+        </AppText>
+        {subtitle ? <AppText muted>{subtitle}</AppText> : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Uzun listeler için Screen: FlatList yalnızca ekranda görünen satırları çizer,
+ * böylece yüzlerce kayıtta da kaydırma akıcı kalır. `header` arama/filtre alanıdır.
+ */
+export function ListScreen<T>({
+  title,
+  subtitle,
+  accent,
+  header,
+  data,
+  keyExtractor,
+  renderItem,
+  empty,
+  onRefresh,
+}: {
+  title: string;
+  subtitle?: string;
+  accent?: AccentKey;
+  header?: ReactNode;
+  data: readonly T[];
+  keyExtractor: (item: T) => string;
+  renderItem: (item: T) => ReactElement;
+  empty?: ReactNode;
+  onRefresh?: () => void;
+}) {
+  const c = useColors();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.background }}>
+      <ScreenHeader title={title} accent={accent} />
+      <FlatList
+        data={data}
+        keyExtractor={keyExtractor}
+        renderItem={({ item }) => renderItem(item)}
+        ListHeaderComponent={
+          <View style={{ gap: spacing.md, paddingBottom: spacing.md }}>
+            <Hero title={title} subtitle={subtitle} accent={accent} />
+            {header}
+          </View>
+        }
+        ListEmptyComponent={empty ? <>{empty}</> : undefined}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+        contentContainerStyle={{ padding: spacing.lg, paddingTop: accent ? 0 : spacing.lg, paddingBottom: 48 }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        initialNumToRender={15}
+        windowSize={7}
+        refreshControl={onRefresh ? <RefreshControl refreshing={false} onRefresh={onRefresh} /> : undefined}
+      />
+    </View>
+  );
+}
+
+/** Arama kutusu; yazdıkça süzer, sağdaki ✕ ile temizlenir. */
+export function SearchBar({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+}) {
+  const c = useColors();
+  return (
+    <View style={[styles.inputWrap, { backgroundColor: c.surface, borderColor: c.border }]}>
+      <Ionicons name="search" size={18} color={c.textMuted} />
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={c.textMuted}
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="search"
+        style={[styles.input, { color: c.text }]}
+      />
+      {value ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={() => onChange('')} hitSlop={10}>
+          <Ionicons name="close-circle" size={18} color={c.textMuted} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** Yatay kaydırılabilir filtre düğmeleri (sayılarıyla). */
+export function FilterChips<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string; count?: number }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  const c = useColors();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(o.value)}
+            style={[
+              styles.chip,
+              { borderColor: selected ? c.primary : c.border, backgroundColor: selected ? c.primary : c.surface },
+            ]}>
+            <Text style={{ color: selected ? c.primaryText : c.text, fontWeight: selected ? '700' : '500' }}>
+              {o.label}
+              {o.count !== undefined ? ` (${o.count})` : ''}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** Uzun listelerde kullanılan tek satırlık kompakt kayıt. */
+export function ListRow({
+  leading,
+  title,
+  subtitle,
+  trailing,
+  onPress,
+  dimmed,
+}: {
+  leading: ReactNode;
+  title: string;
+  subtitle?: string;
+  trailing?: ReactNode;
+  onPress?: () => void;
+  dimmed?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.listRow,
+        { backgroundColor: c.surface, borderColor: c.border, opacity: dimmed ? 0.6 : pressed ? 0.85 : 1 },
+      ]}>
+      {leading}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text numberOfLines={1} style={{ color: c.text, fontSize: 16, fontWeight: '700' }}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text numberOfLines={1} style={{ color: c.textMuted, fontSize: 13 }}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {trailing}
+      {onPress ? <Ionicons name="chevron-forward" size={18} color={c.textMuted} /> : null}
+    </Pressable>
+  );
+}
+
+/** Ad baş harfleri dairesi. */
+export function Avatar({ name, color, size = 40 }: { name: string; color: string; size?: number }) {
+  const letters = name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toLocaleUpperCase('tr-TR'))
+    .join('');
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.35,
+        backgroundColor: tint(color, 0.16),
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      <Text style={{ color, fontWeight: '800', fontSize: size * 0.36 }}>{letters}</Text>
+    </View>
+  );
+}
+
+/** Türkçe karakterlere duyarsız arama için metni sadeleştirir ("Barış" -> "baris"). */
+export function normalizeSearch(text: string): string {
+  return text
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ş/g, 's')
+    .replace(/ü/g, 'u')
+    .trim();
 }
 
 export function Button({
@@ -476,5 +688,13 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', padding: 4, borderRadius: radius.md + 2, gap: 4 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 8, borderRadius: radius.md },
   tabCount: { minWidth: 22, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
 });

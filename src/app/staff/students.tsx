@@ -1,113 +1,105 @@
-import { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 
 import {
-  AppText,
+  Avatar,
   Badge,
   Button,
-  Card,
-  ErrorText,
-  IconBubble,
-  Meta,
-  Row,
-  Screen,
-  SectionTitle,
-  SuccessText,
-  TextField,
+  EmptyState,
+  FilterChips,
+  ListRow,
+  ListScreen,
+  normalizeSearch,
+  SearchBar,
 } from '@/components/ui';
 import { ACCENTS } from '@/core/theme';
-import { AppError } from '@/core/collection';
 import { useFocusData } from '@/core/useFocusData';
-import { createStudent, listUsers, setActive } from '@/modules/auth/authRepository';
 import { RoleGate } from '@/modules/auth/RoleGate';
+import { listStudentsWithRooms, type StudentWithRoom } from '@/modules/rooms/roomRepository';
 
-/** FR-05: görevli öğrenci hesabı oluşturur ve pasif/aktif yapar. */
+type Filter = 'tumu' | 'odasiz' | 'pasif';
+
+/**
+ * FR-05: görevlinin öğrenci listesi. Yüzlerce öğrencide de kullanılabilsin diye
+ * ad/e-posta/oda araması, filtreler ve kompakt satırlar; satıra dokununca detay açılır.
+ */
 export default function StudentsScreen() {
   return <RoleGate roles={['gorevli']}>{() => <Students />}</RoleGate>;
 }
 
 function Students() {
-  const load = useCallback(() => listUsers('ogrenci'), []);
+  const load = useCallback(() => listStudentsWithRooms(), []);
   const { data, reload } = useFocusData(load);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('tumu');
 
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const all = useMemo(() => data ?? [], [data]);
+  const counts = {
+    tumu: all.length,
+    odasiz: all.filter((s) => s.active && !s.roomId).length,
+    pasif: all.filter((s) => !s.active).length,
+  };
 
-  async function submit() {
-    setError(null);
-    setMessage(null);
-    setSaving(true);
-    try {
-      const s = await createStudent({ fullName, email, password, phone });
-      setMessage(`${s.fullName} için hesap oluşturuldu. Giriş bilgilerini öğrenciye iletin.`);
-      setFullName('');
-      setEmail('');
-      setPassword('');
-      setPhone('');
-      await reload();
-    } catch (e) {
-      setError(e instanceof AppError ? e.message : 'Hesap oluşturulamadı.');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function toggle(id: string, active: boolean) {
-    await setActive(id, active);
-    await reload();
-  }
+  const visible = useMemo(() => {
+    const q = normalizeSearch(query);
+    return all.filter((s) => {
+      if (filter === 'odasiz' && (!s.active || s.roomId)) return false;
+      if (filter === 'pasif' && s.active) return false;
+      if (!q) return true;
+      return (
+        normalizeSearch(s.fullName).includes(q) ||
+        s.email.includes(q) ||
+        (s.roomNumber ?? '').startsWith(q)
+      );
+    });
+  }, [all, filter, query]);
 
   return (
-    <Screen title="Öğrenciler" subtitle="Hesap aç, aktif/pasif yap" accent="students" onRefresh={reload}>
-      <Card style={{ gap: 12 }}>
-        <Row>
-          <IconBubble icon="person-add" color={ACCENTS.students.color} size={36} />
-          <AppText variant="subtitle">Yeni öğrenci hesabı</AppText>
-        </Row>
-        <TextField label="Ad soyad" icon="person-outline" value={fullName} onChangeText={setFullName} />
-        <TextField
-          label="Okul e-postası"
-          icon="mail-outline"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
-        <TextField label="Geçici şifre (en az 6 karakter)" icon="key-outline" value={password} onChangeText={setPassword} />
-        <TextField label="Telefon (isteğe bağlı)" icon="call-outline" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-        <ErrorText>{error}</ErrorText>
-        <SuccessText>{message}</SuccessText>
-        <Button title="Hesap oluştur" icon="person-add-outline" onPress={submit} loading={saving} />
-      </Card>
+    <ListScreen
+      title="Öğrenciler"
+      subtitle={data ? `${counts.tumu} kayıtlı öğrenci` : undefined}
+      accent="students"
+      onRefresh={reload}
+      header={
+        <>
+          <Button title="Yeni öğrenci" icon="person-add-outline" onPress={() => router.push('/staff/students/new')} />
+          <SearchBar value={query} onChange={setQuery} placeholder="Ad, e-posta veya oda no ara" />
+          <FilterChips
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'tumu', label: 'Tümü', count: counts.tumu },
+              { value: 'odasiz', label: 'Odası olmayan', count: counts.odasiz },
+              { value: 'pasif', label: 'Pasif', count: counts.pasif },
+            ]}
+          />
+        </>
+      }
+      data={visible}
+      keyExtractor={(s) => s.id}
+      renderItem={(s) => <StudentRow student={s} />}
+      empty={data ? <EmptyState icon="search-outline" text="Aramana uyan öğrenci yok." /> : null}
+    />
+  );
+}
 
-      <SectionTitle>Kayıtlı öğrenciler ({data?.length ?? 0})</SectionTitle>
-      {data?.map((s) => (
-        <Card key={s.id} style={s.active ? undefined : { opacity: 0.65 }}>
-          <Row style={{ gap: 12, alignItems: 'flex-start' }}>
-            <IconBubble icon="person" color={s.active ? ACCENTS.students.color : '#9CA3AF'} size={40} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="subtitle">{s.fullName}</AppText>
-              <Meta icon="mail-outline">{s.email}</Meta>
-              {s.phone ? <Meta icon="call-outline">{s.phone}</Meta> : null}
-            </View>
-            <Badge label={s.active ? 'Aktif' : 'Pasif'} tone={s.active ? 'success' : 'neutral'} />
-          </Row>
-          <Row style={{ marginTop: 8 }}>
-            <Button
-              small
-              variant={s.active ? 'outline' : 'success'}
-              icon={s.active ? 'pause-circle-outline' : 'play-circle-outline'}
-              title={s.active ? 'Pasif yap' : 'Aktif yap'}
-              onPress={() => toggle(s.id, !s.active)}
-            />
-          </Row>
-        </Card>
-      ))}
-    </Screen>
+function StudentRow({ student: s }: { student: StudentWithRoom }) {
+  return (
+    <ListRow
+      dimmed={!s.active}
+      leading={<Avatar name={s.fullName} color={s.active ? ACCENTS.students.color : '#9CA3AF'} />}
+      title={s.fullName}
+      subtitle={s.email}
+      trailing={
+        !s.active ? (
+          <Badge label="Pasif" />
+        ) : s.roomNumber ? (
+          <Badge label={`Oda ${s.roomNumber}`} tone="primary" icon="bed" />
+        ) : (
+          <Badge label="Odasız" tone="warning" icon="alert-circle" />
+        )
+      }
+      onPress={() => router.push({ pathname: '/staff/students/[id]', params: { id: s.id } })}
+    />
   );
 }

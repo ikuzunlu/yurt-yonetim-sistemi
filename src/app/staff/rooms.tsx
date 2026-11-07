@@ -1,105 +1,171 @@
-import { router } from 'expo-router';
-import { useCallback } from 'react';
-
 import { Ionicons } from '@expo/vector-icons';
-import { View } from 'react-native';
+import { router } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
 
-import { AppText, Badge, Card, Row, Screen, SectionTitle } from '@/components/ui';
+import {
+  AppText,
+  Badge,
+  Card,
+  EmptyState,
+  FilterChips,
+  ListRow,
+  ListScreen,
+  normalizeSearch,
+  Row,
+  SearchBar,
+} from '@/components/ui';
 import { ACCENTS, radius, tint } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import { listRooms } from '@/modules/rooms/roomRepository';
 import type { RoomView } from '@/modules/rooms/types';
 
-/** FR-09: odaların doluluk listesi; odaya dokununca atama ekranı açılır. */
+/**
+ * FR-09: odaların doluluk listesi. Yüzlerce odada da kullanılabilsin diye kat seçici,
+ * oda no / öğrenci adı araması ve "boş yeri olan" filtresi var; odaya dokununca atama ekranı açılır.
+ */
 export default function RoomsScreen() {
   return <RoleGate roles={['gorevli']}>{() => <Rooms />}</RoleGate>;
 }
 
+type Availability = 'tumu' | 'bos' | 'dolu';
+
 function Rooms() {
   const load = useCallback(() => listRooms(), []);
   const { data, reload } = useFocusData(load);
+  const [floor, setFloor] = useState<string>('tumu');
+  const [availability, setAvailability] = useState<Availability>('tumu');
+  const [query, setQuery] = useState('');
 
-  const floors = [...new Set(data?.map((r) => r.floor))];
-  const total = data?.reduce((n, r) => n + r.capacity, 0) ?? 0;
-  const occupied = data?.reduce((n, r) => n + r.occupied, 0) ?? 0;
+  const all = useMemo(() => data ?? [], [data]);
+  const floors = useMemo(() => [...new Set(all.map((r) => r.floor))].sort((a, b) => a - b), [all]);
+
+  // Önce kat süzülür; doluluk özeti ve sayılar seçili kata göre hesaplanır.
+  const onFloor = useMemo(() => (floor === 'tumu' ? all : all.filter((r) => String(r.floor) === floor)), [all, floor]);
+  const hasSpace = (r: RoomView) => r.occupied < r.capacity;
+
+  const visible = useMemo(() => {
+    const q = normalizeSearch(query);
+    return onFloor.filter((r) => {
+      if (availability === 'bos' && !hasSpace(r)) return false;
+      if (availability === 'dolu' && hasSpace(r)) return false;
+      if (!q) return true;
+      return r.number.startsWith(q) || r.beds.some((b) => b.student && normalizeSearch(b.student.fullName).includes(q));
+    });
+  }, [onFloor, availability, query]);
+
+  const total = onFloor.reduce((n, r) => n + r.capacity, 0);
+  const occupied = onFloor.reduce((n, r) => n + r.occupied, 0);
 
   return (
-    <Screen title="Oda Yönetimi" subtitle="Odaya dokunarak yatak ata" accent="room" onRefresh={reload}>
-      {data && <OccupancySummary occupied={occupied} total={total} />}
-      {floors.map((floor) => (
-        <FloorSection key={floor} floor={floor} rooms={data!.filter((r) => r.floor === floor)} />
-      ))}
-    </Screen>
+    <ListScreen
+      title="Oda Yönetimi"
+      subtitle="Odaya dokunarak yatak ata"
+      accent="room"
+      onRefresh={reload}
+      header={
+        <>
+          {data && (
+            <OccupancySummary
+              occupied={occupied}
+              total={total}
+              label={floor === 'tumu' ? 'Genel doluluk' : `${floor}. kat doluluğu`}
+            />
+          )}
+          <FilterChips
+            value={floor}
+            onChange={setFloor}
+            options={[
+              { value: 'tumu', label: 'Tüm katlar' },
+              ...floors.map((f) => ({ value: String(f), label: `${f}. kat` })),
+            ]}
+          />
+          <SearchBar value={query} onChange={setQuery} placeholder="Oda no ya da öğrenci adı ara" />
+          <FilterChips
+            value={availability}
+            onChange={setAvailability}
+            options={[
+              { value: 'tumu', label: 'Tümü', count: onFloor.length },
+              { value: 'bos', label: 'Boş yeri olan', count: onFloor.filter(hasSpace).length },
+              { value: 'dolu', label: 'Dolu', count: onFloor.filter((r) => !hasSpace(r)).length },
+            ]}
+          />
+        </>
+      }
+      data={visible}
+      keyExtractor={(r) => r.id}
+      renderItem={(r) => <RoomRow room={r} />}
+      empty={data ? <EmptyState icon="search-outline" text="Aramana uyan oda yok." /> : null}
+    />
   );
 }
 
-function OccupancySummary({ occupied, total }: { occupied: number; total: number }) {
-  const pct = total ? Math.round((occupied / total) * 100) : 0;
+function RoomRow({ room: r }: { room: RoomView }) {
+  const full = r.occupied === r.capacity;
+  const names = r.beds
+    .filter((b) => b.student)
+    .map((b) => b.student!.fullName)
+    .join(' · ');
   return (
-    <Card>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <AppText variant="subtitle">Genel doluluk</AppText>
-        <AppText variant="subtitle" style={{ color: ACCENTS.room.color }}>
-          %{pct}
-        </AppText>
-      </Row>
-      <OccupancyBar value={pct} />
-      <AppText muted variant="caption">
-        {occupied} dolu · {total - occupied} boş yatak · toplam {total}
-      </AppText>
-    </Card>
+    <ListRow
+      leading={<RoomNumber number={r.number} full={full} />}
+      title={`${r.floor}. kat · ${r.occupied}/${r.capacity} dolu`}
+      subtitle={names || 'Oda boş'}
+      trailing={
+        <View style={{ alignItems: 'flex-end', gap: 6 }}>
+          <Row style={{ gap: 2 }}>
+            {r.beds.map((b) => (
+              <Ionicons
+                key={b.bed}
+                name={b.student ? 'person' : 'person-outline'}
+                size={14}
+                color={b.student ? ACCENTS.room.color : '#9CA3AF'}
+              />
+            ))}
+          </Row>
+          {full ? <Badge label="Dolu" /> : <Badge label={`${r.capacity - r.occupied} boş`} tone="success" />}
+        </View>
+      }
+      onPress={() => router.push({ pathname: '/staff/rooms/[id]', params: { id: r.id } })}
+    />
   );
 }
 
-function OccupancyBar({ value, color = ACCENTS.room.color }: { value: number; color?: string }) {
+function RoomNumber({ number, full }: { number: string; full: boolean }) {
+  const color = full ? '#9CA3AF' : ACCENTS.room.color;
   return (
-    <View style={{ height: 8, borderRadius: radius.pill, backgroundColor: tint(color, 0.18), overflow: 'hidden' }}>
-      <View style={{ width: `${value}%`, height: '100%', borderRadius: radius.pill, backgroundColor: color }} />
+    <View
+      style={{
+        width: 52,
+        height: 44,
+        borderRadius: 12,
+        backgroundColor: tint(color, 0.16),
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      <Text style={{ color, fontWeight: '800', fontSize: 16 }}>{number}</Text>
     </View>
   );
 }
 
-function FloorSection({ floor, rooms }: { floor: number; rooms: RoomView[] }) {
+function OccupancySummary({ occupied, total, label }: { occupied: number; total: number; label: string }) {
+  const pct = total ? Math.round((occupied / total) * 100) : 0;
   return (
-    <>
-      <SectionTitle>{floor}. kat</SectionTitle>
-      {rooms.map((r) => {
-        const full = r.occupied === r.capacity;
-        return (
-          <Card key={r.id} onPress={() => router.push({ pathname: '/staff/rooms/[id]', params: { id: r.id } })}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <AppText variant="subtitle">Oda {r.number}</AppText>
-              <Badge
-                label={full ? 'Dolu' : `${r.capacity - r.occupied} boş yatak`}
-                tone={full ? 'neutral' : 'success'}
-                icon={full ? 'lock-closed' : 'bed'}
-              />
-            </Row>
-            <Row style={{ gap: 6, marginTop: 4 }}>
-              {r.beds.map((b) => (
-                <Ionicons
-                  key={b.bed}
-                  name={b.student ? 'person' : 'person-outline'}
-                  size={18}
-                  color={b.student ? ACCENTS.room.color : '#9CA3AF'}
-                />
-              ))}
-              <AppText muted variant="caption" style={{ marginLeft: 4 }}>
-                {r.occupied}/{r.capacity}
-              </AppText>
-            </Row>
-            {r.occupied > 0 && (
-              <AppText muted variant="caption">
-                {r.beds
-                  .filter((b) => b.student)
-                  .map((b) => b.student!.fullName)
-                  .join(' · ')}
-              </AppText>
-            )}
-          </Card>
-        );
-      })}
-    </>
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <AppText variant="subtitle">{label}</AppText>
+        <AppText variant="subtitle" style={{ color: ACCENTS.room.color }}>
+          %{pct}
+        </AppText>
+      </Row>
+      <View
+        style={{ height: 8, borderRadius: radius.pill, backgroundColor: tint(ACCENTS.room.color, 0.18), overflow: 'hidden' }}>
+        <View style={{ width: `${pct}%`, height: '100%', borderRadius: radius.pill, backgroundColor: ACCENTS.room.color }} />
+      </View>
+      <AppText muted variant="caption">
+        {occupied} dolu · {total - occupied} boş yatak · toplam {total}
+      </AppText>
+    </Card>
   );
 }

@@ -2,6 +2,7 @@ import { AppError, collection } from '@/core/collection';
 import { newId } from '@/core/crypto';
 import { readJson, writeJson } from '@/core/storage';
 import { listUsers, userMap } from '@/modules/auth/authRepository';
+import type { PublicUser } from '@/modules/auth/types';
 
 import type { Assignment, Room, RoomView } from './types';
 
@@ -161,6 +162,28 @@ export async function getMyRoom(studentId: string): Promise<MyRoom | null> {
     .sort((a, b) => a.bed - b.bed)
     .map((a) => users.get(a.studentId)?.fullName ?? 'Bilinmeyen öğrenci');
   return { number: room.number, floor: room.floor, bed: mine.bed, roommates };
+}
+
+export interface StudentWithRoom extends PublicUser {
+  roomId: string | null;
+  roomNumber: string | null;
+  bed: number | null;
+}
+
+/** Görevlinin öğrenci listesi: her öğrenci, varsa oda ve yatağıyla (ada göre sıralı). */
+export async function listStudentsWithRooms(): Promise<StudentWithRoom[]> {
+  const [students, all, roomList] = await Promise.all([listUsers('ogrenci'), assignments.all(), rooms.all()]);
+  const roomById = new Map(roomList.map((r) => [r.id, r]));
+  const byStudent = new Map(all.map((a) => [a.studentId, a]));
+  return students.map((s) => {
+    const a = byStudent.get(s.id);
+    return {
+      ...s,
+      roomId: a?.roomId ?? null,
+      roomNumber: a ? (roomById.get(a.roomId)?.number ?? null) : null,
+      bed: a?.bed ?? null,
+    };
+  });
 }
 
 /** Kata özel duyurular için öğrencinin kat numarası (odası yoksa null). */
