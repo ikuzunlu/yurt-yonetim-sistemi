@@ -14,7 +14,7 @@ Tarayıcıda denemek için: `npx expo start --web`
 
 ## Test hesapları
 
-Uygulama ilk açılışta bu hesapları cihazın yerel deposuna oluşturur (`src/modules/auth/seed.ts`).
+Kendi kendine kayıt yoktur; öğrenci hesaplarını yurt görevlisi açar (FR-05). Uygulama ilk açılışta bu hesapları cihazın yerel deposuna oluşturur (`src/modules/auth/seed.ts`).
 
 | Rol | E-posta | Şifre |
 |---|---|---|
@@ -33,14 +33,19 @@ src/
   components/     Ortak arayüz bileşenleri
   core/           Depolama, şifreleme, tema
   modules/
-    auth/         Giriş, oturum, roller (FR-01, FR-02)
-    home/         Role göre ana ekran
+    auth/          Giriş, oturum, roller, öğrenci hesapları (FR-01, FR-02, FR-05)
+    rooms/         Oda ve yatak ataması (FR-06..FR-09)
+    leave/         İzin talepleri ve onay (FR-11, FR-12, FR-14)
+    faults/        Arıza bildirimi ve durum takibi (FR-16, FR-18, FR-19)
+    announcements/ Duyurular, kata özel ve acil (FR-22, FR-24, FR-25)
+    menu/          Yemek menüsü (FR-26, FR-27)
+    home/          Role göre ana ekran
 ```
 
 ## Durum
 
 - [x] Adım 1: Proje iskeleti, giriş, rol tabanlı ana ekran, karanlık mod (FR-01, FR-02, NFR-04, NFR-09)
-- [ ] Adım 2: Must gereksinimleri (oda, izin, arıza, duyuru, menü)
+- [x] Adım 2: Must gereksinimleri (oda, izin, arıza, duyuru, menü) + öğrenci hesabı açma (FR-05), acil duyuru (FR-25), menü girişi (FR-26)
 - [ ] Adım 3: Bildirimler
 - [ ] Adım 4: Should gereksinimleri (çamaşırhane, QR, fotoğraf, acil duyuru)
 - [ ] Adım 5: Could gereksinimleri

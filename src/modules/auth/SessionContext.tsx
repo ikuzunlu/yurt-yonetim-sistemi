@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { readJson, removeKey, writeJson } from '@/core/storage';
+import { ensureAllSeeded } from '@/modules/seed';
 
 import * as authRepository from './authRepository';
 import type { PublicUser } from './types';
@@ -24,7 +25,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        await authRepository.ensureSeeded();
+        await ensureAllSeeded();
         const userId = await readJson<string | null>(SESSION_KEY, null);
         if (userId) setUser(await authRepository.getUserById(userId));
       } finally {

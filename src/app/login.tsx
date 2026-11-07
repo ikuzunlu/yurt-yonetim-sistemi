@@ -67,6 +67,9 @@ export default function LoginScreen() {
             )}
             <Button title="Giriş yap" onPress={onSubmit} loading={submitting} />
           </Card>
+          <AppText muted variant="caption" style={{ textAlign: 'center' }}>
+            Hesabın yok mu? Hesaplar yurt görevlisi tarafından açılır; yurt ofisine başvur.
+          </AppText>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
