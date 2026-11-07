@@ -40,26 +40,26 @@ function Announce({ user }: { user: PublicUser }) {
   }
 
   return (
-    <Screen title="Duyuru Yayınla">
-      <TextField label="Başlık" value={title} onChangeText={setTitle} />
+    <Screen title="Yeni Duyuru" subtitle="Tüm yurda ya da bir kata" accent="announcements">
+      <TextField label="Başlık" icon="text-outline" value={title} onChangeText={setTitle} />
       <TextField label="Duyuru metni" value={body} onChangeText={setBody} multiline />
       <Choice
         label="Kime"
-        options={[{ value: 0, label: 'Tüm yurt' }, ...(floors ?? []).map((f) => ({ value: f, label: `${f}. kat` }))]}
+        options={[{ value: 0, label: 'Tüm yurt', icon: 'business-outline' as const }, ...(floors ?? []).map((f) => ({ value: f, label: `${f}. kat`, icon: 'layers-outline' as const }))]}
         value={target}
         onChange={setTarget}
       />
       <Choice
         label="Acil mi?"
         options={[
-          { value: 'hayir', label: 'Normal' },
-          { value: 'evet', label: 'Acil' },
+          { value: 'hayir', label: 'Normal', icon: 'notifications-outline' },
+          { value: 'evet', label: 'Acil', icon: 'warning-outline' },
         ]}
         value={urgent}
         onChange={setUrgent}
       />
       <ErrorText>{error}</ErrorText>
-      <Button title="Yayınla" onPress={submit} loading={saving} />
+      <Button title="Yayınla" icon="megaphone-outline" onPress={submit} loading={saving} />
     </Screen>
   );
 }

@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
+import { View } from 'react-native';
 
-import { AppText, Choice, EmptyState, ErrorText, Card, Row, Screen } from '@/components/ui';
+import { AppText, Card, Choice, EmptyState, ErrorText, IconBubble, Meta, Row, Screen, useToneColor } from '@/components/ui';
 import { AppError } from '@/core/collection';
 import { formatDateTime } from '@/core/dates';
+import { ACCENTS } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
@@ -12,12 +14,14 @@ import {
   listAssignedFaults,
   updateFaultStatus,
   type FaultStatus,
+  type FaultWithNames,
 } from '@/modules/faults/faultRepository';
-import { FaultStatusBadge } from '@/modules/faults/FaultStatusBadge';
+import { FAULT_CATEGORY_ICONS, FAULT_STATUS_ICONS, FAULT_TONES, FaultStatusBadge } from '@/modules/faults/FaultStatusBadge';
 
 const STATUS_OPTIONS = (Object.keys(FAULT_STATUS_LABELS) as FaultStatus[]).map((value) => ({
   value,
   label: FAULT_STATUS_LABELS[value],
+  icon: FAULT_STATUS_ICONS[value],
 }));
 
 /** FR-18 / FR-19: teknik personel kendine atanan arızaları görür ve durumunu günceller. */
@@ -43,24 +47,40 @@ function TechFaults({ user }: { user: PublicUser }) {
   const open = data?.filter((f) => f.status !== 'cozuldu').length ?? 0;
 
   return (
-    <Screen title="Arıza Talepleri" onRefresh={reload}>
-      {data && <AppText muted>{open} açık talep</AppText>}
+    <Screen
+      title="Arıza Talepleri"
+      subtitle={data ? `${open} açık talep seni bekliyor` : undefined}
+      accent="faults"
+      onRefresh={reload}>
       <ErrorText>{error}</ErrorText>
-      {data?.length === 0 && <EmptyState text="Sana atanmış arıza talebi yok." />}
+      {data?.length === 0 && <EmptyState icon="checkmark-done-outline" text="Sana atanmış arıza talebi yok. Harika!" />}
       {data?.map((f) => (
-        <Card key={f.id}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <AppText variant="subtitle">{FAULT_CATEGORY_LABELS[f.category]}</AppText>
-            <FaultStatusBadge status={f.status} />
-          </Row>
-          <AppText>{f.description}</AppText>
-          <AppText muted variant="caption">
-            {f.studentName}
-            {f.roomNumber ? ` · Oda ${f.roomNumber}` : ''} · {formatDateTime(f.createdAt)}
-          </AppText>
-          <Choice options={STATUS_OPTIONS} value={f.status} onChange={(s) => setStatus(f.id, s)} />
-        </Card>
+        <TechFaultCard key={f.id} fault={f} onStatus={(s) => setStatus(f.id, s)} />
       ))}
     </Screen>
+  );
+}
+
+function TechFaultCard({ fault: f, onStatus }: { fault: FaultWithNames; onStatus: (s: FaultStatus) => void }) {
+  const stripe = useToneColor(FAULT_TONES[f.status]);
+  return (
+    <Card stripe={stripe}>
+      <Row style={{ gap: 12 }}>
+        <IconBubble icon={FAULT_CATEGORY_ICONS[f.category]} color={ACCENTS.faults.color} size={40} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <AppText variant="subtitle">{FAULT_CATEGORY_LABELS[f.category]}</AppText>
+          <FaultStatusBadge status={f.status} />
+        </View>
+      </Row>
+      <AppText style={{ marginTop: 6 }}>{f.description}</AppText>
+      <Row style={{ flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
+        <Meta icon="person-outline">{f.studentName}</Meta>
+        {f.roomNumber ? <Meta icon="bed-outline">Oda {f.roomNumber}</Meta> : null}
+        <Meta icon="time-outline">{formatDateTime(f.createdAt)}</Meta>
+      </Row>
+      <View style={{ marginTop: 8 }}>
+        <Choice label="Durumu güncelle" options={STATUS_OPTIONS} value={f.status} onChange={onStatus} />
+      </View>
+    </Card>
   );
 }

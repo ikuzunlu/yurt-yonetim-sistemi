@@ -2,7 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, Choice, EmptyState, ErrorText, Row, Screen } from '@/components/ui';
+import { AppText, Button, Card, Choice, EmptyState, ErrorText, IconBubble, Row, Screen } from '@/components/ui';
+import { ACCENTS } from '@/core/theme';
 import { AppError } from '@/core/collection';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
@@ -50,26 +51,33 @@ function RoomDetail() {
   if (!room) return <Screen title="Oda"><EmptyState text="Oda bulunamadı." /></Screen>;
 
   return (
-    <Screen title={`Oda ${room.number}`} onRefresh={reload}>
-      <AppText muted>
-        {room.floor}. kat · {room.occupied}/{room.capacity} dolu
-      </AppText>
+    <Screen
+      title={`Oda ${room.number}`}
+      subtitle={`${room.floor}. kat · ${room.occupied}/${room.capacity} yatak dolu`}
+      accent="room"
+      onRefresh={reload}>
       <ErrorText>{error}</ErrorText>
       {room.beds.map((b) => (
-        <Card key={b.bed}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <View>
+        <Card key={b.bed} stripe={b.student ? ACCENTS.room.color : undefined}>
+          <Row style={{ gap: 12 }}>
+            <IconBubble
+              icon={b.student ? 'person' : 'bed-outline'}
+              color={b.student ? ACCENTS.room.color : '#9CA3AF'}
+              size={40}
+            />
+            <View style={{ flex: 1 }}>
               <AppText muted variant="caption">
                 Yatak {b.bed}
               </AppText>
               <AppText variant="subtitle">{b.student?.fullName ?? 'Boş'}</AppText>
             </View>
             {b.student ? (
-              <Button small variant="outline" title="Boşalt" onPress={() => unassign(b.student!.id)} />
+              <Button small variant="outline" icon="exit-outline" title="Boşalt" onPress={() => unassign(b.student!.id)} />
             ) : selectedBed !== b.bed ? (
               <Button
                 small
-                title="Öğrenci ata"
+                icon="person-add-outline"
+                title="Ata"
                 onPress={() => {
                   setSelectedBed(b.bed);
                   setStudentId(null);
@@ -92,7 +100,7 @@ function RoomDetail() {
                 />
               )}
               <Row>
-                <Button small title="Ata" onPress={assign} disabled={!studentId} />
+                <Button small icon="checkmark" title="Ata" onPress={assign} disabled={!studentId} />
                 <Button small variant="outline" title="Vazgeç" onPress={() => setSelectedBed(null)} />
               </Row>
             </View>

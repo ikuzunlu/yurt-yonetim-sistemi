@@ -6,10 +6,12 @@ import { AppError } from '@/core/collection';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
 import { createFault, FAULT_CATEGORY_LABELS, type FaultCategory } from '@/modules/faults/faultRepository';
+import { FAULT_CATEGORY_ICONS } from '@/modules/faults/FaultStatusBadge';
 
 const CATEGORY_OPTIONS = (Object.keys(FAULT_CATEGORY_LABELS) as FaultCategory[]).map((value) => ({
   value,
   label: FAULT_CATEGORY_LABELS[value],
+  icon: FAULT_CATEGORY_ICONS[value],
 }));
 
 /** FR-16: kategori + açıklama ile arıza bildirimi. */
@@ -37,7 +39,7 @@ function NewFault({ user }: { user: PublicUser }) {
   }
 
   return (
-    <Screen title="Arıza Bildir">
+    <Screen title="Arıza Bildir" subtitle="Sorunu seç, kısaca anlat" accent="faults">
       <Choice label="Kategori" options={CATEGORY_OPTIONS} value={category} onChange={setCategory} />
       <TextField
         label="Açıklama"
@@ -47,7 +49,7 @@ function NewFault({ user }: { user: PublicUser }) {
         multiline
       />
       <ErrorText>{error}</ErrorText>
-      <Button title="Bildirimi gönder" onPress={submit} loading={saving} />
+      <Button title="Bildirimi gönder" icon="paper-plane-outline" onPress={submit} loading={saving} />
     </Screen>
   );
 }

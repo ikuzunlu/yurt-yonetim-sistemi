@@ -33,9 +33,10 @@ function NewLeave({ user }: { user: PublicUser }) {
   }
 
   return (
-    <Screen title="Yeni İzin Talebi">
+    <Screen title="Yeni İzin" subtitle="Nereye, ne zaman gidiyorsun?" accent="leave">
       <TextField
         label="Başlangıç tarihi"
+        icon="calendar-outline"
         placeholder="GG.AA.YYYY"
         value={start}
         onChangeText={setStart}
@@ -43,6 +44,7 @@ function NewLeave({ user }: { user: PublicUser }) {
       />
       <TextField
         label="Bitiş tarihi"
+        icon="calendar-outline"
         placeholder="GG.AA.YYYY"
         value={end}
         onChangeText={setEnd}
@@ -50,6 +52,7 @@ function NewLeave({ user }: { user: PublicUser }) {
       />
       <TextField
         label="Gidilecek adres"
+        icon="location-outline"
         placeholder="İl, ilçe, açık adres"
         value={address}
         onChangeText={setAddress}
@@ -59,7 +62,7 @@ function NewLeave({ user }: { user: PublicUser }) {
         Talebin yurt görevlisine iletilir; sonuçlandığında listende görürsün.
       </AppText>
       <ErrorText>{error}</ErrorText>
-      <Button title="Talebi gönder" onPress={submit} loading={saving} />
+      <Button title="Talebi gönder" icon="paper-plane-outline" onPress={submit} loading={saving} />
     </Screen>
   );
 }

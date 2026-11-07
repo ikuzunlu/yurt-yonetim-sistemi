@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { AppText, Button, Card, Row, Screen, TextField } from '@/components/ui';
+import { AppText, Button, Card, Row, Screen, SuccessText, TextField } from '@/components/ui';
 import { addDays, formatDay, formatDayLong, todayIso, weekStart } from '@/core/dates';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
@@ -41,23 +41,25 @@ function MenuEdit() {
   }
 
   return (
-    <Screen title="Menü Gir">
+    <Screen title="Menü Gir" subtitle="Haftalık kahvaltı ve akşam yemeği" accent="menu">
       <Row style={{ justifyContent: 'space-between' }}>
-        <Button small variant="outline" title="‹ Önceki" onPress={() => changeWeek(-1)} />
+        <Button small variant="soft" icon="chevron-back" title="Önceki" onPress={() => changeWeek(-1)} />
         <AppText style={{ fontWeight: '600' }}>
           {formatDay(week)} – {formatDay(addDays(week, 6))}
         </AppText>
-        <Button small variant="outline" title="Sonraki ›" onPress={() => changeWeek(1)} />
+        <Button small variant="soft" icon="chevron-forward" title="Sonraki" onPress={() => changeWeek(1)} />
       </Row>
       {days.map((d) => (
         <Card key={d.id} style={{ gap: 8 }}>
-          <AppText variant="subtitle">{formatDayLong(d.id)}</AppText>
-          <TextField label="Kahvaltı" value={d.breakfast} onChangeText={(t) => edit(d.id, 'breakfast', t)} multiline />
-          <TextField label="Akşam yemeği" value={d.dinner} onChangeText={(t) => edit(d.id, 'dinner', t)} multiline />
+          <AppText variant="subtitle" style={{ textTransform: 'capitalize' }}>
+            {formatDayLong(d.id)}
+          </AppText>
+          <TextField label="Kahvaltı" icon="sunny-outline" value={d.breakfast} onChangeText={(t) => edit(d.id, 'breakfast', t)} multiline />
+          <TextField label="Akşam yemeği" icon="moon-outline" value={d.dinner} onChangeText={(t) => edit(d.id, 'dinner', t)} multiline />
         </Card>
       ))}
-      {saved && <AppText style={{ fontWeight: '600' }}>Menü kaydedildi.</AppText>}
-      <Button title="Haftayı kaydet" onPress={save} loading={saving} />
+      <SuccessText>{saved ? 'Menü kaydedildi.' : null}</SuccessText>
+      <Button title="Haftayı kaydet" icon="save-outline" onPress={save} loading={saving} />
     </Screen>
   );
 }

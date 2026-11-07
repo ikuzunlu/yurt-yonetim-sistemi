@@ -1,6 +1,21 @@
 import { useCallback, useState } from 'react';
+import { View } from 'react-native';
 
-import { AppText, Badge, Button, Card, ErrorText, Row, Screen, SectionTitle, TextField } from '@/components/ui';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  ErrorText,
+  IconBubble,
+  Meta,
+  Row,
+  Screen,
+  SectionTitle,
+  SuccessText,
+  TextField,
+} from '@/components/ui';
+import { ACCENTS } from '@/core/theme';
 import { AppError } from '@/core/collection';
 import { useFocusData } from '@/core/useFocusData';
 import { createStudent, listUsers, setActive } from '@/modules/auth/authRepository';
@@ -48,37 +63,45 @@ function Students() {
   }
 
   return (
-    <Screen title="Öğrenciler" onRefresh={reload}>
+    <Screen title="Öğrenciler" subtitle="Hesap aç, aktif/pasif yap" accent="students" onRefresh={reload}>
       <Card style={{ gap: 12 }}>
-        <AppText variant="subtitle">Yeni öğrenci hesabı</AppText>
-        <TextField label="Ad soyad" value={fullName} onChangeText={setFullName} />
+        <Row>
+          <IconBubble icon="person-add" color={ACCENTS.students.color} size={36} />
+          <AppText variant="subtitle">Yeni öğrenci hesabı</AppText>
+        </Row>
+        <TextField label="Ad soyad" icon="person-outline" value={fullName} onChangeText={setFullName} />
         <TextField
           label="Okul e-postası"
+          icon="mail-outline"
           value={email}
           onChangeText={setEmail}
           autoCapitalize="none"
           keyboardType="email-address"
         />
-        <TextField label="Geçici şifre (en az 6 karakter)" value={password} onChangeText={setPassword} />
-        <TextField label="Telefon (isteğe bağlı)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <TextField label="Geçici şifre (en az 6 karakter)" icon="key-outline" value={password} onChangeText={setPassword} />
+        <TextField label="Telefon (isteğe bağlı)" icon="call-outline" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
         <ErrorText>{error}</ErrorText>
-        {message ? <AppText style={{ fontWeight: '600' }}>{message}</AppText> : null}
-        <Button title="Hesap oluştur" onPress={submit} loading={saving} />
+        <SuccessText>{message}</SuccessText>
+        <Button title="Hesap oluştur" icon="person-add-outline" onPress={submit} loading={saving} />
       </Card>
 
       <SectionTitle>Kayıtlı öğrenciler ({data?.length ?? 0})</SectionTitle>
       {data?.map((s) => (
-        <Card key={s.id}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <AppText variant="subtitle">{s.fullName}</AppText>
+        <Card key={s.id} style={s.active ? undefined : { opacity: 0.65 }}>
+          <Row style={{ gap: 12, alignItems: 'flex-start' }}>
+            <IconBubble icon="person" color={s.active ? ACCENTS.students.color : '#9CA3AF'} size={40} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant="subtitle">{s.fullName}</AppText>
+              <Meta icon="mail-outline">{s.email}</Meta>
+              {s.phone ? <Meta icon="call-outline">{s.phone}</Meta> : null}
+            </View>
             <Badge label={s.active ? 'Aktif' : 'Pasif'} tone={s.active ? 'success' : 'neutral'} />
           </Row>
-          <AppText muted>{s.email}</AppText>
-          {s.phone ? <AppText muted>{s.phone}</AppText> : null}
           <Row style={{ marginTop: 8 }}>
             <Button
               small
               variant={s.active ? 'outline' : 'success'}
+              icon={s.active ? 'pause-circle-outline' : 'play-circle-outline'}
               title={s.active ? 'Pasif yap' : 'Aktif yap'}
               onPress={() => toggle(s.id, !s.active)}
             />

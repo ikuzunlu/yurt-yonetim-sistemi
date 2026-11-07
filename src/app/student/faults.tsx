@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { useCallback } from 'react';
+import { View } from 'react-native';
 
-import { AppText, Button, Card, EmptyState, Row, Screen } from '@/components/ui';
+import { AppText, Button, Card, EmptyState, IconBubble, Meta, Row, Screen, useToneColor } from '@/components/ui';
 import { formatDateTime } from '@/core/dates';
+import { ACCENTS } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
-import { FAULT_CATEGORY_LABELS, listMyFaults } from '@/modules/faults/faultRepository';
-import { FaultStatusBadge } from '@/modules/faults/FaultStatusBadge';
+import { FAULT_CATEGORY_LABELS, listMyFaults, type FaultWithNames } from '@/modules/faults/faultRepository';
+import { FAULT_CATEGORY_ICONS, FAULT_TONES, FaultStatusBadge } from '@/modules/faults/FaultStatusBadge';
 
 /** Öğrencinin arıza bildirimleri ve güncel durumları. */
 export default function MyFaultsScreen() {
@@ -19,23 +21,31 @@ function MyFaults({ user }: { user: PublicUser }) {
   const { data, reload } = useFocusData(load);
 
   return (
-    <Screen title="Arıza Bildirimlerim" onRefresh={reload}>
-      <Button title="+ Yeni arıza bildir" onPress={() => router.push('/student/faults/new')} />
-      {data?.length === 0 && <EmptyState text="Henüz arıza bildirimin yok." />}
-      {data?.map((f) => (
-        <Card key={f.id}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <AppText variant="subtitle">{FAULT_CATEGORY_LABELS[f.category]}</AppText>
-            <FaultStatusBadge status={f.status} />
-          </Row>
-          <AppText>{f.description}</AppText>
-          <AppText muted variant="caption">
-            {f.roomNumber ? `Oda ${f.roomNumber} · ` : ''}
-            {formatDateTime(f.createdAt)}
-            {f.assigneeName ? ` · Sorumlu: ${f.assigneeName}` : ''}
-          </AppText>
-        </Card>
-      ))}
+    <Screen title="Arıza Bildirimleri" subtitle="Bildirdiğin sorunların durumu" accent="faults" onRefresh={reload}>
+      <Button title="Yeni arıza bildir" icon="add-circle-outline" onPress={() => router.push('/student/faults/new')} />
+      {data?.length === 0 && <EmptyState icon="construct-outline" text="Henüz arıza bildirimin yok." />}
+      {data?.map((f) => <FaultCard key={f.id} fault={f} />)}
     </Screen>
+  );
+}
+
+function FaultCard({ fault: f }: { fault: FaultWithNames }) {
+  const stripe = useToneColor(FAULT_TONES[f.status]);
+  return (
+    <Card stripe={stripe}>
+      <Row style={{ gap: 12 }}>
+        <IconBubble icon={FAULT_CATEGORY_ICONS[f.category]} color={ACCENTS.faults.color} size={40} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <AppText variant="subtitle">{FAULT_CATEGORY_LABELS[f.category]}</AppText>
+          <FaultStatusBadge status={f.status} />
+        </View>
+      </Row>
+      <AppText style={{ marginTop: 6 }}>{f.description}</AppText>
+      <Row style={{ flexWrap: 'wrap', columnGap: 14, rowGap: 4 }}>
+        {f.roomNumber ? <Meta icon="bed-outline">Oda {f.roomNumber}</Meta> : null}
+        <Meta icon="time-outline">{formatDateTime(f.createdAt)}</Meta>
+        {f.assigneeName ? <Meta icon="person-outline">{f.assigneeName}</Meta> : null}
+      </Row>
+    </Card>
   );
 }

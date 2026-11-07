@@ -12,7 +12,7 @@ export default function RootLayout() {
       <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
         <SessionProvider>
           <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false }} />
+          <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
         </SessionProvider>
       </ThemeProvider>
     </SafeAreaProvider>

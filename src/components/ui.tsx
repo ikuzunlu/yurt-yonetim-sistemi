@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -14,7 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { radius, spacing, useColors } from '@/core/theme';
+import { ACCENTS, cardShadow, radius, spacing, tint, useColors, type AccentKey, type IconName } from '@/core/theme';
 
 export function AppText({
   children,
@@ -33,35 +34,71 @@ export function AppText({
   );
 }
 
+/** Renkli yuvarlak içinde simge (modül kartları, başlıklar, boş durumlar). */
+export function IconBubble({ icon, color, size = 44 }: { icon: IconName; color: string; size?: number }) {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.32,
+        backgroundColor: tint(color, 0.16),
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      <Ionicons name={icon} size={size * 0.5} color={color} />
+    </View>
+  );
+}
+
 /**
  * Alt sayfalar için ortak iskelet: başlık çubuğu + kaydırılabilir içerik.
+ * `accent` verilirse sayfanın üstünde modül rengiyle bir başlık alanı çıkar.
  * `onRefresh` verilirse aşağı çekerek yenileme açılır.
  */
 export function Screen({
   title,
+  subtitle,
+  accent,
   children,
   onRefresh,
 }: {
   title: string;
+  subtitle?: string;
+  accent?: AccentKey;
   children: ReactNode;
   onRefresh?: () => void;
 }) {
   const c = useColors();
+  const a = accent ? ACCENTS[accent] : null;
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <Stack.Screen
         options={{
           headerShown: true,
-          title,
+          title: a ? '' : title,
           headerBackTitle: 'Geri',
-          headerStyle: { backgroundColor: c.surface },
+          headerShadowVisible: false,
+          headerStyle: { backgroundColor: c.background },
           headerTintColor: c.text,
+          headerTitleStyle: { fontWeight: '700' },
         }}
       />
       <ScrollView
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl }}
+        contentContainerStyle={{ padding: spacing.lg, paddingTop: a ? 0 : spacing.lg, gap: spacing.md, paddingBottom: 48 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={false} onRefresh={onRefresh} /> : undefined}>
+        {a && (
+          <View style={styles.hero}>
+            <IconBubble icon={a.icon} color={a.color} size={52} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="title" style={{ fontSize: 24 }}>
+                {title}
+              </AppText>
+              {subtitle ? <AppText muted>{subtitle}</AppText> : null}
+            </View>
+          </View>
+        )}
         {children}
       </ScrollView>
     </View>
@@ -75,17 +112,25 @@ export function Button({
   disabled,
   variant = 'primary',
   small,
+  icon,
 }: {
   title: string;
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  variant?: 'primary' | 'outline' | 'danger' | 'success';
+  variant?: 'primary' | 'outline' | 'danger' | 'success' | 'soft';
   small?: boolean;
+  icon?: IconName;
 }) {
   const c = useColors();
-  const filled = variant !== 'outline';
-  const bg = { primary: c.primary, danger: c.danger, success: c.success, outline: c.surface }[variant];
+  const bg = {
+    primary: c.primary,
+    danger: c.danger,
+    success: c.success,
+    outline: c.surface,
+    soft: tint(c.primary, 0.14),
+  }[variant];
+  const fg = variant === 'outline' ? c.text : variant === 'soft' ? c.primary : c.primaryText;
   const off = disabled || loading;
   return (
     <Pressable
@@ -96,37 +141,70 @@ export function Button({
         styles.button,
         small && styles.buttonSmall,
         { backgroundColor: bg },
-        !filled && { borderWidth: 1, borderColor: c.border },
-        { opacity: off ? 0.6 : pressed ? 0.85 : 1 },
+        variant === 'outline' && { borderWidth: 1, borderColor: c.border },
+        variant === 'primary' && !small && { boxShadow: `0px 6px 16px ${tint(c.primary, 0.35)}` },
+        { opacity: off ? 0.55 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}>
       {loading ? (
-        <ActivityIndicator color={filled ? c.primaryText : c.primary} />
+        <ActivityIndicator color={fg} />
       ) : (
-        <Text style={[styles.buttonText, small && { fontSize: 14 }, { color: filled ? c.primaryText : c.text }]}>
-          {title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          {icon ? <Ionicons name={icon} size={small ? 16 : 19} color={fg} /> : null}
+          <Text style={[styles.buttonText, small && { fontSize: 14 }, { color: fg }]}>{title}</Text>
+        </View>
       )}
     </Pressable>
   );
 }
 
-export function TextField({ label, error, ...props }: TextInputProps & { label: string; error?: string | null }) {
+export function TextField({
+  label,
+  error,
+  icon,
+  ...props
+}: TextInputProps & { label: string; error?: string | null; icon?: IconName }) {
   const c = useColors();
+  const [focused, setFocused] = useState(false);
+  const borderColor = error ? c.danger : focused ? c.primary : c.border;
   return (
-    <View style={{ gap: spacing.xs }}>
-      <AppText variant="caption" muted>
+    <View style={{ gap: 6 }}>
+      <AppText variant="caption" muted style={{ fontWeight: '600' }}>
         {label}
       </AppText>
-      <TextInput
-        placeholderTextColor={c.textMuted}
-        {...props}
+      <View
         style={[
-          styles.input,
-          props.multiline && { minHeight: 96, paddingTop: spacing.md, textAlignVertical: 'top' },
-          { color: c.text, backgroundColor: c.surface, borderColor: error ? c.danger : c.border },
-          props.style,
-        ]}
-      />
+          styles.inputWrap,
+          { backgroundColor: c.surface, borderColor },
+          focused && { boxShadow: `0px 0px 0px 3px ${tint(c.primary, 0.18)}` },
+          props.multiline && { alignItems: 'flex-start' },
+        ]}>
+        {icon ? (
+          <Ionicons
+            name={icon}
+            size={18}
+            color={focused ? c.primary : c.textMuted}
+            style={props.multiline ? { marginTop: 14 } : undefined}
+          />
+        ) : null}
+        <TextInput
+          placeholderTextColor={c.textMuted}
+          {...props}
+          onFocus={(e) => {
+            setFocused(true);
+            props.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            props.onBlur?.(e);
+          }}
+          style={[
+            styles.input,
+            props.multiline && { minHeight: 96, paddingTop: spacing.md, textAlignVertical: 'top' },
+            { color: c.text },
+            props.style,
+          ]}
+        />
+      </View>
       {error ? (
         <AppText variant="caption" style={{ color: c.danger }}>
           {error}
@@ -136,23 +214,32 @@ export function TextField({ label, error, ...props }: TextInputProps & { label: 
   );
 }
 
+/** Gölgeli kart. `stripe` verilirse sol kenarda renkli şerit çıkar (durum rengi vb.). */
 export function Card({
   children,
   style,
   onPress,
+  stripe,
 }: {
   children: ReactNode;
   style?: ViewStyle;
   onPress?: () => void;
+  stripe?: string;
 }) {
   const c = useColors();
-  const base = [styles.card, { backgroundColor: c.surface, borderColor: c.border }, style];
+  const base: ViewStyle[] = [
+    styles.card,
+    { backgroundColor: c.surface, borderColor: c.border },
+    cardShadow(c),
+    stripe ? { borderLeftWidth: 4, borderLeftColor: stripe } : {},
+    style ?? {},
+  ];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [...base, { opacity: pressed ? 0.8 : 1 }]}>
+      style={({ pressed }) => [...base, { transform: [{ scale: pressed ? 0.98 : 1 }], opacity: pressed ? 0.9 : 1 }]}>
       {children}
     </Pressable>
   );
@@ -160,14 +247,17 @@ export function Card({
 
 export type Tone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger';
 
-export function Badge({ label, tone = 'neutral' }: { label: string; tone?: Tone }) {
+export function useToneColor(tone: Tone): string {
   const c = useColors();
-  const color = { neutral: c.textMuted, primary: c.primary, success: c.success, warning: c.warning, danger: c.danger }[
-    tone
-  ];
+  return { neutral: c.textMuted, primary: c.primary, success: c.success, warning: c.warning, danger: c.danger }[tone];
+}
+
+export function Badge({ label, tone = 'neutral', icon }: { label: string; tone?: Tone; icon?: IconName }) {
+  const color = useToneColor(tone);
   return (
-    <View style={[styles.badge, { backgroundColor: color + '22' }]}>
-      <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{label}</Text>
+    <View style={[styles.badge, { backgroundColor: tint(color, 0.15) }]}>
+      {icon ? <Ionicons name={icon} size={12} color={color} /> : null}
+      <Text style={{ color, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </View>
   );
 }
@@ -180,21 +270,22 @@ export function Choice<T extends string | number>({
   onChange,
 }: {
   label?: string;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; icon?: IconName }[];
   value: T | null;
   onChange: (v: T) => void;
 }) {
   const c = useColors();
   return (
-    <View style={{ gap: spacing.xs }}>
+    <View style={{ gap: 6 }}>
       {label ? (
-        <AppText variant="caption" muted>
+        <AppText variant="caption" muted style={{ fontWeight: '600' }}>
           {label}
         </AppText>
       ) : null}
       <View style={styles.choiceRow}>
         {options.map((o) => {
           const selected = o.value === value;
+          const fg = selected ? c.primaryText : c.text;
           return (
             <Pressable
               key={String(o.value)}
@@ -205,12 +296,11 @@ export function Choice<T extends string | number>({
                 styles.chip,
                 {
                   borderColor: selected ? c.primary : c.border,
-                  backgroundColor: selected ? c.primary + '22' : c.surface,
+                  backgroundColor: selected ? c.primary : c.surface,
                 },
               ]}>
-              <Text style={{ color: selected ? c.primary : c.text, fontWeight: selected ? '600' : '400' }}>
-                {o.label}
-              </Text>
+              {o.icon ? <Ionicons name={o.icon} size={15} color={selected ? fg : c.textMuted} /> : null}
+              <Text style={{ color: fg, fontWeight: selected ? '700' : '500' }}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -219,19 +309,34 @@ export function Choice<T extends string | number>({
   );
 }
 
-export function EmptyState({ text }: { text: string }) {
+export function EmptyState({ text, icon = 'file-tray-outline' }: { text: string; icon?: IconName }) {
+  const c = useColors();
   return (
-    <View style={{ paddingVertical: spacing.xxl, alignItems: 'center' }}>
-      <AppText muted>{text}</AppText>
+    <View style={{ paddingVertical: 40, alignItems: 'center', gap: spacing.md }}>
+      <View
+        style={{
+          width: 72,
+          height: 72,
+          borderRadius: 36,
+          backgroundColor: c.surfaceAlt,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        <Ionicons name={icon} size={34} color={c.textMuted} />
+      </View>
+      <AppText muted style={{ textAlign: 'center', maxWidth: 260 }}>
+        {text}
+      </AppText>
     </View>
   );
 }
 
-export function SectionTitle({ children }: { children: ReactNode }) {
+export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
-    <AppText variant="subtitle" style={{ marginTop: spacing.sm }}>
-      {children}
-    </AppText>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.md }}>
+      <AppText variant="subtitle">{children}</AppText>
+      {right}
+    </View>
   );
 }
 
@@ -239,9 +344,38 @@ export function ErrorText({ children }: { children: ReactNode }) {
   const c = useColors();
   if (!children) return null;
   return (
-    <AppText variant="caption" style={{ color: c.danger }}>
-      {children}
-    </AppText>
+    <View style={[styles.notice, { backgroundColor: tint(c.danger, 0.12) }]}>
+      <Ionicons name="alert-circle" size={18} color={c.danger} />
+      <AppText variant="caption" style={{ color: c.danger, flex: 1, fontWeight: '600' }}>
+        {children}
+      </AppText>
+    </View>
+  );
+}
+
+export function SuccessText({ children }: { children: ReactNode }) {
+  const c = useColors();
+  if (!children) return null;
+  return (
+    <View style={[styles.notice, { backgroundColor: tint(c.success, 0.12) }]}>
+      <Ionicons name="checkmark-circle" size={18} color={c.success} />
+      <AppText variant="caption" style={{ color: c.success, flex: 1, fontWeight: '600' }}>
+        {children}
+      </AppText>
+    </View>
+  );
+}
+
+/** Simge + metin satırı (tarih, adres, oda gibi küçük bilgiler için). */
+export function Meta({ icon, children }: { icon: IconName; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Ionicons name={icon} size={14} color={c.textMuted} />
+      <AppText muted variant="caption" style={{ flexShrink: 1 }}>
+        {children}
+      </AppText>
+    </View>
   );
 }
 
@@ -250,28 +384,48 @@ export function Row({ children, style }: { children: ReactNode; style?: ViewStyl
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: '700' },
-  subtitle: { fontSize: 18, fontWeight: '600' },
-  body: { fontSize: 15 },
+  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+  subtitle: { fontSize: 17, fontWeight: '700' },
+  body: { fontSize: 15, lineHeight: 21 },
   caption: { fontSize: 13 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingBottom: spacing.sm },
   button: {
-    minHeight: 48,
-    borderRadius: radius.md,
+    minHeight: 52,
+    borderRadius: radius.md + 2,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
-  buttonSmall: { minHeight: 38, paddingHorizontal: spacing.md },
-  buttonText: { fontSize: 16, fontWeight: '600' },
-  input: {
-    minHeight: 48,
-    borderWidth: 1,
-    borderRadius: radius.md,
+  buttonSmall: { minHeight: 38, paddingHorizontal: spacing.md, borderRadius: radius.md },
+  buttonText: { fontSize: 16, fontWeight: '700' },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1.5,
+    borderRadius: radius.md + 2,
     paddingHorizontal: spacing.md,
-    fontSize: 16,
   },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.sm },
+  input: { flex: 1, minHeight: 50, fontSize: 16, outlineWidth: 0 } as TextStyle,
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.lg, padding: spacing.lg, gap: 6 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+  },
   choiceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md },
 });

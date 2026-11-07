@@ -1,7 +1,19 @@
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, EmptyState, ErrorText, Row, Screen, SectionTitle, TextField } from '@/components/ui';
+import {
+  AppText,
+  Button,
+  Card,
+  EmptyState,
+  ErrorText,
+  Meta,
+  Row,
+  Screen,
+  SectionTitle,
+  TextField,
+  useToneColor,
+} from '@/components/ui';
 import { AppError } from '@/core/collection';
 import { formatDateTime, formatDay } from '@/core/dates';
 import { useFocusData } from '@/core/useFocusData';
@@ -14,7 +26,7 @@ import {
   rejectLeave,
   type LeaveWithStudent,
 } from '@/modules/leave/leaveRepository';
-import { LeaveStatusBadge } from '@/modules/leave/LeaveStatusBadge';
+import { LEAVE_TONES, LeaveStatusBadge } from '@/modules/leave/LeaveStatusBadge';
 
 /** FR-12 / US-03: bekleyen izinler (en eski üstte); onay veya gerekçeli ret. */
 export default function LeaveApprovalsScreen() {
@@ -29,27 +41,32 @@ function LeaveApprovals({ user }: { user: PublicUser }) {
   const { data, reload } = useFocusData(load);
 
   return (
-    <Screen title="İzin Onayları" onRefresh={reload}>
+    <Screen title="İzin Onayları" subtitle="En eski talep en üstte" accent="leave" onRefresh={reload}>
       <SectionTitle>Bekleyen ({data?.pending.length ?? 0})</SectionTitle>
-      {data?.pending.length === 0 && <EmptyState text="Bekleyen izin talebi yok." />}
+      {data?.pending.length === 0 && <EmptyState icon="checkmark-done-outline" text="Bekleyen izin talebi yok." />}
       {data?.pending.map((l) => (
         <PendingLeave key={l.id} leave={l} staffId={user.id} onDone={reload} />
       ))}
 
       {!!data?.decided.length && <SectionTitle>Son sonuçlananlar</SectionTitle>}
-      {data?.decided.map((l) => (
-        <Card key={l.id}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <AppText variant="subtitle">{l.studentName}</AppText>
-            <LeaveStatusBadge status={l.status} />
-          </Row>
-          <AppText muted>
-            {formatDay(l.startDate)} – {formatDay(l.endDate)}
-          </AppText>
-          {l.rejectReason ? <AppText>Gerekçe: {l.rejectReason}</AppText> : null}
-        </Card>
-      ))}
+      {data?.decided.map((l) => <DecidedLeave key={l.id} leave={l} />)}
     </Screen>
+  );
+}
+
+function DecidedLeave({ leave: l }: { leave: LeaveWithStudent }) {
+  const stripe = useToneColor(LEAVE_TONES[l.status]);
+  return (
+    <Card stripe={stripe}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <AppText variant="subtitle">{l.studentName}</AppText>
+        <LeaveStatusBadge status={l.status} />
+      </Row>
+      <Meta icon="calendar-outline">
+        {formatDay(l.startDate)} → {formatDay(l.endDate)}
+      </Meta>
+      {l.rejectReason ? <Meta icon="chatbox-ellipses-outline">Gerekçe: {l.rejectReason}</Meta> : null}
+    </Card>
   );
 }
 
@@ -73,24 +90,26 @@ function PendingLeave({ leave, staffId, onDone }: { leave: LeaveWithStudent; sta
   }
 
   return (
-    <Card>
-      <AppText variant="subtitle">{leave.studentName}</AppText>
-      <AppText>
-        {formatDay(leave.startDate)} – {formatDay(leave.endDate)}
-      </AppText>
-      <AppText muted>{leave.address}</AppText>
-      <AppText muted variant="caption">
-        Gönderildi: {formatDateTime(leave.createdAt)}
-      </AppText>
+    <Card stripe={useToneColor('warning')}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <AppText variant="subtitle">{leave.studentName}</AppText>
+        <LeaveStatusBadge status={leave.status} />
+      </Row>
+      <Meta icon="calendar-outline">
+        {formatDay(leave.startDate)} → {formatDay(leave.endDate)}
+      </Meta>
+      <Meta icon="location-outline">{leave.address}</Meta>
+      <Meta icon="time-outline">Gönderildi: {formatDateTime(leave.createdAt)}</Meta>
 
       {rejecting ? (
         <View style={{ gap: 8, marginTop: 8 }}>
-          <TextField label="Ret gerekçesi" value={reason} onChangeText={setReason} multiline />
+          <TextField label="Ret gerekçesi" icon="chatbox-ellipses-outline" value={reason} onChangeText={setReason} multiline />
           <ErrorText>{error}</ErrorText>
           <Row>
             <Button
               small
               variant="danger"
+              icon="close"
               title="Reddet"
               loading={busy}
               onPress={() => run(() => rejectLeave(leave.id, staffId, reason))}
@@ -105,11 +124,12 @@ function PendingLeave({ leave, staffId, onDone }: { leave: LeaveWithStudent; sta
             <Button
               small
               variant="success"
+              icon="checkmark"
               title="Onayla"
               loading={busy}
               onPress={() => run(() => approveLeave(leave.id, staffId))}
             />
-            <Button small variant="outline" title="Reddet…" onPress={() => setRejecting(true)} />
+            <Button small variant="outline" icon="close" title="Reddet…" onPress={() => setRejecting(true)} />
           </Row>
         </>
       )}
