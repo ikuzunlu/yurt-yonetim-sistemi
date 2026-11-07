@@ -29,6 +29,21 @@ export async function ensureSeeded(): Promise<void> {
   await writeJson(SEEDED_KEY, true);
 }
 
+/** Verilen numarada oda yoksa ekler (demo verisini genişletmek için). */
+export async function ensureRoom(number: string, floor: number, capacity: number): Promise<void> {
+  if ((await rooms.all()).some((r) => r.number === number)) return;
+  await rooms.insert({ id: newId(), number, floor, capacity });
+}
+
+/** Oda sırasıyla ilk boş yatak; boş yatak yoksa null. */
+export async function firstEmptyBed(): Promise<{ roomId: string; bed: number } | null> {
+  for (const r of await listRooms()) {
+    const empty = r.beds.find((b) => !b.student);
+    if (empty) return { roomId: r.id, bed: empty.bed };
+  }
+  return null;
+}
+
 function sortRooms(a: Room, b: Room) {
   return a.floor - b.floor || a.number.localeCompare(b.number, 'tr', { numeric: true });
 }

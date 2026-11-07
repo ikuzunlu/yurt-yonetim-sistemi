@@ -1,6 +1,7 @@
 import * as announcements from './announcements/announcementRepository';
 import * as auth from './auth/authRepository';
 import * as menu from './menu/menuRepository';
+import { ensureDemoStudents } from './demoStudents';
 import * as rooms from './rooms/roomRepository';
 
 /**
@@ -13,4 +14,5 @@ export async function ensureAllSeeded(): Promise<void> {
   await rooms.ensureSeeded();
   await menu.ensureSeeded();
   await announcements.ensureSeeded();
+  await ensureDemoStudents();
 }
