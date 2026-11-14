@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeModeProvider, useThemeMode } from '@/core/themeMode';
 import { SessionProvider } from '@/modules/auth/SessionContext';
+import { NotificationsProvider } from '@/modules/notifications/NotificationsContext';
 
 export default function RootLayout() {
   return (
@@ -20,8 +21,10 @@ function ThemedApp() {
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <SessionProvider>
-        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
+        <NotificationsProvider>
+          <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+          <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
+        </NotificationsProvider>
       </SessionProvider>
     </ThemeProvider>
   );

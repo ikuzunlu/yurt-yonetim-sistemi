@@ -1,5 +1,7 @@
 import { AppError } from '@/core/collection';
 import { dbError, supabase, unwrap } from '@/core/supabase';
+import { removePushToken } from '@/modules/notifications/notificationRepository';
+import { getCurrentPushToken } from '@/modules/notifications/push';
 
 import { fromProfileRow, type ProfileRow, type PublicUser, type Role } from './types';
 
@@ -29,6 +31,9 @@ export async function login(email: string, password: string): Promise<PublicUser
 }
 
 export async function logout(): Promise<void> {
+  // Çıkış yapılan hesabın bildirimleri bu telefona gelmeye devam etmesin.
+  const token = getCurrentPushToken();
+  if (token) await removePushToken(token).catch(() => {});
   await supabase.auth.signOut();
 }
 

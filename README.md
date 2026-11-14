@@ -69,7 +69,17 @@ Bir yatakta tek öğrenci kuralı (FR-07) veritabanı kısıtıyla korunur.
 Veritabanını sıfırdan kurmak için Supabase panelinde **SQL Editor**'da sırayla çalıştırın:
 
 1. `supabase/schema.sql`: tablolar, güvenlik politikaları, tetikleyiciler, hesap fonksiyonları
-2. `supabase/seed.sql`: test hesapları, odalar, menü, hoş geldin duyurusu
+2. `supabase/notifications.sql`: bildirimler (tablo, tetikleyiciler, push gönderimi)
+3. `supabase/seed.sql`: test hesapları, odalar, menü, hoş geldin duyurusu
+
+### Bildirimler (FR-13, FR-20, FR-23)
+
+İzin sonuçlanınca, duyuru yayınlanınca (tüm yurda ya da yalnızca o kattaki öğrencilere) ve arıza durumu
+değişince veritabanı tetikleyicisi `notifications` tablosuna kayıt yazar:
+
+- Uygulama açıksa **Supabase Realtime** ile ana ekrandaki zil 🔔 anında güncellenir.
+- Aynı anda veritabanı `pg_net` ile **Expo push servisine** istek atar; telefonun bildirim çubuğunda görünür.
+  Push bildirimi Expo Go'da iPhone'da çalışır; Android'deki Expo Go'da uzaktan push yoktur (uygulama içi zil çalışır).
 
 Supabase panelinde **Authentication → Sign In / Providers → Allow new users to sign up** kapalı olmalıdır.
 
@@ -85,13 +95,15 @@ src/
     faults/        Arıza bildirimi ve durum takibi (FR-16, FR-18, FR-19)
     announcements/ Duyurular, kata özel ve acil (FR-22, FR-24, FR-25)
     menu/          Yemek menüsü (FR-26, FR-27)
+    notifications/ Bildirimler, zil, push kaydı (FR-13, FR-20, FR-23)
     home/          Role göre ana ekran
 ```
 
 ```
 supabase/
-  schema.sql      Tablolar, RLS politikaları, tetikleyiciler, SQL fonksiyonları
-  seed.sql        Demo verisi
+  schema.sql         Tablolar, RLS politikaları, tetikleyiciler, SQL fonksiyonları
+  notifications.sql  Bildirim tablosu, tetikleyiciler, Expo push gönderimi
+  seed.sql           Demo verisi
 ```
 
 ## Durum
@@ -99,6 +111,6 @@ supabase/
 - [x] Adım 1: Proje iskeleti, giriş, rol tabanlı ana ekran, karanlık mod (FR-01, FR-02, NFR-04, NFR-09)
 - [x] Adım 2: Must gereksinimleri (oda, izin, arıza, duyuru, menü) + öğrenci hesabı açma (FR-05), acil duyuru (FR-25), menü girişi (FR-26)
 - [x] Bulut veritabanı: Supabase (PostgreSQL + Auth + RLS) (NFR-04, NFR-06, NFR-07, NFR-11)
-- [ ] Adım 3: Bildirimler
+- [x] Adım 3: Bildirimler: uygulama içi zil + realtime + push (FR-13, FR-20, FR-23) — Must listesi tamamlandı
 - [ ] Adım 4: Should gereksinimleri (çamaşırhane, QR, fotoğraf, acil duyuru)
 - [ ] Adım 5: Could gereksinimleri

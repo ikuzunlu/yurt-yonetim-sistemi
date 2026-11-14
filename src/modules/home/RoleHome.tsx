@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { NotificationBell } from '@/components/NotificationBell';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AppText, Card, IconBubble } from '@/components/ui';
 import { todayIso } from '@/core/dates';
@@ -75,6 +76,7 @@ export function RoleHome({ user }: { user: PublicUser }) {
               <Text style={styles.roleText}>{ROLE_LABELS[user.role]}</Text>
             </View>
           </View>
+          <NotificationBell />
           <ThemeToggle />
           <Pressable
             accessibilityRole="button"
