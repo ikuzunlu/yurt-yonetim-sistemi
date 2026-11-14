@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { AppText, Button, Card, ErrorText, TextField } from '@/components/ui';
 import { radius, spacing, useColors } from '@/core/theme';
 import { AuthError } from '@/modules/auth/authRepository';
@@ -41,6 +42,9 @@ export default function LoginScreen() {
       <View style={[styles.blob, { bottom: 60, left: -90, width: 200, height: 200 }]} />
 
       <SafeAreaView style={{ flex: 1 }}>
+        <View style={styles.topBar}>
+          <ThemeToggle />
+        </View>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
             <View style={styles.header}>
@@ -96,6 +100,7 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  topBar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
   container: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.xl },
   header: { alignItems: 'center', gap: spacing.sm },
   logo: {

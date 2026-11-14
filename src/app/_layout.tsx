@@ -1,20 +1,28 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ThemeModeProvider, useThemeMode } from '@/core/themeMode';
 import { SessionProvider } from '@/modules/auth/SessionContext';
 
 export default function RootLayout() {
-  const scheme = useColorScheme();
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <SessionProvider>
-          <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
-        </SessionProvider>
-      </ThemeProvider>
+      <ThemeModeProvider>
+        <ThemedApp />
+      </ThemeModeProvider>
     </SafeAreaProvider>
+  );
+}
+
+function ThemedApp() {
+  const { scheme } = useThemeMode();
+  return (
+    <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <SessionProvider>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
+      </SessionProvider>
+    </ThemeProvider>
   );
 }

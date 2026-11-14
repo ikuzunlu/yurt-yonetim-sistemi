@@ -1,6 +1,8 @@
 import type { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { useColorScheme, type ViewStyle } from 'react-native';
+import type { ViewStyle } from 'react-native';
+
+import { useThemeMode } from './themeMode';
 
 type Palette = {
   background: string;
@@ -53,9 +55,9 @@ const dark: Palette = {
 
 export type Colors = Palette;
 
-/** Sistem temasına göre açık/karanlık renkleri döndürür (NFR-09). */
+/** Seçili temaya (Sistem / Açık / Koyu) göre renkleri döndürür (NFR-09). */
 export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? dark : light;
+  return useThemeMode().scheme === 'dark' ? dark : light;
 }
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };

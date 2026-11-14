@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { AppText, Card, IconBubble } from '@/components/ui';
 import { todayIso } from '@/core/dates';
 import { ACCENTS, radius, spacing, tint, useColors } from '@/core/theme';
@@ -74,6 +75,7 @@ export function RoleHome({ user }: { user: PublicUser }) {
               <Text style={styles.roleText}>{ROLE_LABELS[user.role]}</Text>
             </View>
           </View>
+          <ThemeToggle />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Çıkış yap"
@@ -89,7 +91,8 @@ export function RoleHome({ user }: { user: PublicUser }) {
         </Text>
       </LinearGradient>
 
-      <View style={styles.body}>
+      {/* Öğrencide menü kartı başlığın üstüne biner; diğer rollerde içerik başlığın altından başlar. */}
+      <View style={[styles.body, user.role !== 'ogrenci' && { marginTop: spacing.lg }]}>
         {user.role === 'ogrenci' && <TodayMenu />}
 
         <AppText variant="subtitle" style={{ marginTop: spacing.sm }}>
