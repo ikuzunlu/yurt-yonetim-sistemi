@@ -1,7 +1,6 @@
-import { AppError, collection } from '@/core/collection';
-import { newId } from '@/core/crypto';
-import { nowIso } from '@/core/dates';
-import { listUsers, userMap } from '@/modules/auth/authRepository';
+import { AppError } from '@/core/collection';
+import { dbError, supabase, unwrap } from '@/core/supabase';
+import { userMap } from '@/modules/auth/authRepository';
 import { getMyRoom } from '@/modules/rooms/roomRepository';
 
 export type FaultCategory = 'elektrik' | 'su' | 'isitma' | 'mobilya' | 'internet' | 'diger';
@@ -42,21 +41,38 @@ export interface FaultWithNames extends Fault {
   assigneeName: string | null;
 }
 
-const faults = collection<Fault>('faults');
-
-/**
- * Yeni talebi, üzerinde en az açık iş olan aktif teknik personele atar.
- * Teknik personel yoksa atanmamış kalır.
- */
-async function pickAssignee(): Promise<string | null> {
-  const techs = (await listUsers('teknik')).filter((u) => u.active);
-  if (techs.length === 0) return null;
-  const open = (await faults.all()).filter((f) => f.status !== 'cozuldu');
-  const load = (id: string) => open.filter((f) => f.assigneeId === id).length;
-  return techs.reduce((best, t) => (load(t.id) < load(best.id) ? t : best)).id;
+interface FaultRow {
+  id: string;
+  student_id: string;
+  room_number: string | null;
+  category: FaultCategory;
+  description: string;
+  status: FaultStatus;
+  assignee_id: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
-/** FR-16: öğrenci kategori seçip açıklama yazarak arıza bildirir. */
+const COLUMNS = 'id, student_id, room_number, category, description, status, assignee_id, created_at, updated_at';
+
+function fromRow(r: FaultRow): Fault {
+  return {
+    id: r.id,
+    studentId: r.student_id,
+    roomNumber: r.room_number,
+    category: r.category,
+    description: r.description,
+    status: r.status,
+    assigneeId: r.assignee_id,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+/**
+ * FR-16: öğrenci kategori seçip açıklama yazarak arıza bildirir. Oda bilgisi ve teknik
+ * personel ataması (en az açık işi olana) veritabanındaki tetikleyicide yapılır.
+ */
 export async function createFault(
   studentId: string,
   input: { category: FaultCategory | null; description: string },
@@ -64,18 +80,15 @@ export async function createFault(
   if (!input.category) throw new AppError('Bir kategori seçin.');
   const description = input.description.trim();
   if (description.length < 10) throw new AppError('Arızayı en az 10 karakterle açıklayın.');
-  const now = nowIso();
-  return faults.insert({
-    id: newId(),
-    studentId,
-    roomNumber: (await getMyRoom(studentId))?.number ?? null,
-    category: input.category,
-    description,
-    status: 'beklemede',
-    assigneeId: await pickAssignee(),
-    createdAt: now,
-    updatedAt: now,
-  });
+  const row = unwrap(
+    await supabase
+      .from('faults')
+      .insert({ student_id: studentId, category: input.category, description })
+      .select(COLUMNS)
+      .single<FaultRow>(),
+    'Bildirim gönderilemedi.',
+  );
+  return fromRow(row);
 }
 
 async function withNames(list: Fault[]): Promise<FaultWithNames[]> {
@@ -87,54 +100,47 @@ async function withNames(list: Fault[]): Promise<FaultWithNames[]> {
   }));
 }
 
-/**
- * Öğrenci odaya yerleştirilmeden önce bildirdiği arızalarda oda bilgisi boş kalır; bu yüzden
- * oda arkadaşları onları göremez. Öğrenci sonradan bir odaya yerleşince bu arızalar o odaya bağlanır.
- */
-async function backfillRoomNumbers(): Promise<void> {
-  const missing = (await faults.all()).filter((f) => f.roomNumber === null);
-  for (const f of missing) {
-    const room = await getMyRoom(f.studentId);
-    if (room) await faults.update(f.id, { roomNumber: room.number });
-  }
+/** Bildirilme zamanına göre: en eski üstte, yeni bildirimler alta eklenir. */
+async function query(filter?: (q: ReturnType<typeof base>) => ReturnType<typeof base>): Promise<Fault[]> {
+  const q = filter ? filter(base()) : base();
+  return unwrap(await q.order('created_at', { ascending: true }).returns<FaultRow[]>()).map(fromRow);
 }
 
-/** Bildirilme zamanına göre: en eski üstte, yeni bildirimler alta eklenir. */
-function oldestFirst(a: Fault, b: Fault) {
-  return a.createdAt.localeCompare(b.createdAt);
+function base() {
+  return supabase.from('faults').select(COLUMNS);
 }
 
 /**
  * Öğrencinin gördüğü arızalar: kendi bildirdikleri + şu an kaldığı odaya bildirilenler
  * (oda arkadaşı bildirmiş olsa da). Böylece aynı arıza tekrar tekrar bildirilmez. En eski üstte.
+ * Veritabanındaki güvenlik kuralı da öğrenciye yalnızca bunları gösterir.
  */
 export async function listMyFaults(studentId: string): Promise<FaultWithNames[]> {
-  await backfillRoomNumbers();
   const room = (await getMyRoom(studentId))?.number ?? null;
-  const visible = (await faults.all())
-    .filter((f) => f.studentId === studentId || (room !== null && f.roomNumber === room))
-    .sort(oldestFirst);
-  return withNames(visible);
+  const all = await query();
+  return withNames(all.filter((f) => f.studentId === studentId || (room !== null && f.roomNumber === room)));
 }
 
 /** Öğrencinin odasında henüz çözülmemiş arızalar (yeni bildirim formunda uyarı için). */
 export async function listOpenRoomFaults(studentId: string): Promise<FaultWithNames[]> {
   const room = (await getMyRoom(studentId))?.number ?? null;
   if (room === null) return [];
-  return (await listMyFaults(studentId)).filter((f) => f.status !== 'cozuldu' && f.roomNumber === room);
+  return withNames(await query((q) => q.eq('room_number', room).neq('status', 'cozuldu')));
 }
 
 /** FR-18 / US-05: yalnızca bu teknik personele atanan talepler, en eski üstte. */
 export async function listAssignedFaults(techId: string): Promise<FaultWithNames[]> {
-  await backfillRoomNumbers();
-  const mine = (await faults.all()).filter((f) => f.assigneeId === techId).sort(oldestFirst);
-  return withNames(mine);
+  return withNames(await query((q) => q.eq('assignee_id', techId)));
 }
 
 /** FR-19: teknik personel kendine atanan talebin durumunu günceller. */
-export async function updateFaultStatus(faultId: string, techId: string, status: FaultStatus): Promise<Fault> {
-  const fault = await faults.get(faultId);
-  if (!fault) throw new AppError('Talep bulunamadı.');
-  if (fault.assigneeId !== techId) throw new AppError('Bu talep size atanmamış.');
-  return faults.update(faultId, { status, updatedAt: nowIso() });
+export async function updateFaultStatus(faultId: string, techId: string, status: FaultStatus): Promise<void> {
+  const { data, error } = await supabase
+    .from('faults')
+    .update({ status })
+    .eq('id', faultId)
+    .eq('assignee_id', techId)
+    .select('id');
+  if (error) throw dbError(error, 'Durum güncellenemedi.');
+  if (!data?.length) throw new AppError('Bu talep size atanmamış.');
 }

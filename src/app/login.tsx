@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { AppText, Button, Card, ErrorText, TextField } from '@/components/ui';
 import { radius, spacing, useColors } from '@/core/theme';
+import { isSupabaseConfigured } from '@/core/supabase';
 import { AuthError } from '@/modules/auth/authRepository';
 import { useSession } from '@/modules/auth/SessionContext';
 
@@ -84,6 +85,9 @@ export default function LoginScreen() {
                 textContentType="password"
                 onSubmitEditing={onSubmit}
               />
+              {!isSupabaseConfigured && (
+                <ErrorText>Veritabanı ayarları eksik: .env dosyasına Supabase adresini ve anahtarını yazın.</ErrorText>
+              )}
               <ErrorText>{error}</ErrorText>
               <Button title="Giriş yap" icon="log-in-outline" onPress={onSubmit} loading={submitting} />
             </Card>

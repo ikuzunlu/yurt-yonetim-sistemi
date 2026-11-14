@@ -1,6 +1,6 @@
-import { AppError, collection } from '@/core/collection';
-import { newId } from '@/core/crypto';
+import { AppError } from '@/core/collection';
 import { nowIso, todayIso } from '@/core/dates';
+import { dbError, supabase, unwrap } from '@/core/supabase';
 import { userMap } from '@/modules/auth/authRepository';
 
 export type LeaveStatus = 'beklemede' | 'onaylandi' | 'reddedildi';
@@ -30,7 +30,35 @@ export interface LeaveWithStudent extends LeaveRequest {
   studentName: string;
 }
 
-const leaves = collection<LeaveRequest>('leave-requests');
+interface LeaveRow {
+  id: string;
+  student_id: string;
+  start_date: string;
+  end_date: string;
+  address: string;
+  status: LeaveStatus;
+  reject_reason: string | null;
+  created_at: string;
+  decided_at: string | null;
+  decided_by: string | null;
+}
+
+const COLUMNS = 'id, student_id, start_date, end_date, address, status, reject_reason, created_at, decided_at, decided_by';
+
+function fromRow(r: LeaveRow): LeaveRequest {
+  return {
+    id: r.id,
+    studentId: r.student_id,
+    startDate: r.start_date,
+    endDate: r.end_date,
+    address: r.address,
+    status: r.status,
+    rejectReason: r.reject_reason ?? undefined,
+    createdAt: r.created_at,
+    decidedAt: r.decided_at ?? undefined,
+    decidedBy: r.decided_by ?? undefined,
+  };
+}
 
 export interface NewLeaveInput {
   /** ISO gün "YYYY-AA-GG" (takvimden seçilir) */
@@ -54,22 +82,28 @@ export async function createLeave(studentId: string, input: NewLeaveInput): Prom
   const address = input.address.trim();
   if (address.length < 5) throw new AppError('Gidilecek adresi girin.');
 
-  return leaves.insert({
-    id: newId(),
-    studentId,
-    startDate,
-    endDate,
-    address,
-    status: 'beklemede',
-    createdAt: nowIso(),
-  });
+  const row = unwrap(
+    await supabase
+      .from('leave_requests')
+      .insert({ student_id: studentId, start_date: startDate, end_date: endDate, address })
+      .select(COLUMNS)
+      .single<LeaveRow>(),
+    'Talep gönderilemedi.',
+  );
+  return fromRow(row);
 }
 
 /** FR-14: öğrencinin kendi talepleri, en yenisi üstte. */
 export async function listMyLeaves(studentId: string): Promise<LeaveRequest[]> {
-  return (await leaves.all())
-    .filter((l) => l.studentId === studentId)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const rows = unwrap(
+    await supabase
+      .from('leave_requests')
+      .select(COLUMNS)
+      .eq('student_id', studentId)
+      .order('created_at', { ascending: false })
+      .returns<LeaveRow[]>(),
+  );
+  return rows.map(fromRow);
 }
 
 async function withNames(list: LeaveRequest[]): Promise<LeaveWithStudent[]> {
@@ -79,25 +113,41 @@ async function withNames(list: LeaveRequest[]): Promise<LeaveWithStudent[]> {
 
 /** FR-12 / US-03: bekleyen talepler, en eski üstte. */
 export async function listPendingLeaves(): Promise<LeaveWithStudent[]> {
-  const pending = (await leaves.all())
-    .filter((l) => l.status === 'beklemede')
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return withNames(pending);
+  const rows = unwrap(
+    await supabase
+      .from('leave_requests')
+      .select(COLUMNS)
+      .eq('status', 'beklemede')
+      .order('created_at', { ascending: true })
+      .returns<LeaveRow[]>(),
+  );
+  return withNames(rows.map(fromRow));
 }
 
 /** Sonuçlanmış talepler, en son karar verilen üstte. */
 export async function listDecidedLeaves(): Promise<LeaveWithStudent[]> {
-  const decided = (await leaves.all())
-    .filter((l) => l.status !== 'beklemede')
-    .sort((a, b) => (b.decidedAt ?? '').localeCompare(a.decidedAt ?? ''));
-  return withNames(decided);
+  const rows = unwrap(
+    await supabase
+      .from('leave_requests')
+      .select(COLUMNS)
+      .neq('status', 'beklemede')
+      .order('decided_at', { ascending: false })
+      .limit(50)
+      .returns<LeaveRow[]>(),
+  );
+  return withNames(rows.map(fromRow));
 }
 
-async function decide(id: string, staffId: string, patch: Partial<LeaveRequest>) {
-  const leave = await leaves.get(id);
-  if (!leave) throw new AppError('Talep bulunamadı.');
-  if (leave.status !== 'beklemede') throw new AppError('Bu talep zaten sonuçlandırılmış.');
-  return leaves.update(id, { ...patch, decidedAt: nowIso(), decidedBy: staffId });
+async function decide(id: string, staffId: string, patch: { status: LeaveStatus; reject_reason?: string }) {
+  // Yalnızca hâlâ bekleyen talep güncellenir; aynı anda iki görevli karar verirse ikincisi reddedilir.
+  const { data, error } = await supabase
+    .from('leave_requests')
+    .update({ ...patch, decided_at: nowIso(), decided_by: staffId })
+    .eq('id', id)
+    .eq('status', 'beklemede')
+    .select('id');
+  if (error) throw dbError(error);
+  if (!data?.length) throw new AppError('Bu talep zaten sonuçlandırılmış.');
 }
 
 /** FR-12: onay. */
@@ -109,5 +159,5 @@ export function approveLeave(id: string, staffId: string) {
 export function rejectLeave(id: string, staffId: string, reason: string) {
   const trimmed = reason.trim();
   if (trimmed.length < 3) throw new AppError('Reddetmek için bir gerekçe yazın.');
-  return decide(id, staffId, { status: 'reddedildi', rejectReason: trimmed });
+  return decide(id, staffId, { status: 'reddedildi', reject_reason: trimmed });
 }

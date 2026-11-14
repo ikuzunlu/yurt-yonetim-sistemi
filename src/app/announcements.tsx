@@ -17,7 +17,7 @@ export default function AnnouncementsScreen() {
 function Announcements({ user }: { user: PublicUser }) {
   const c = useColors();
   const isStaff = user.role === 'gorevli';
-  const load = useCallback(() => (isStaff ? listAll() : listForStudent(user.id)), [isStaff, user.id]);
+  const load = useCallback(() => (isStaff ? listAll() : listForStudent()), [isStaff]);
   const { data, reload } = useFocusData(load);
 
   return (

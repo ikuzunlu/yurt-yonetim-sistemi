@@ -1,6 +1,7 @@
 # Yurt Yönetim ve Öğrenci Yaşam Sistemi
 
-Yazılım Mühendisliği dersi projesi. React Native (Expo) ile yazılmış, Expo Go üzerinden çalışan Android uygulaması.
+Yazılım Mühendisliği dersi projesi. React Native (Expo) ile yazılmış, Expo Go üzerinden çalışan mobil uygulama.
+Veriler **Supabase** (PostgreSQL + Auth) bulut veritabanında tutulur; tüm telefonlar aynı veriyi görür.
 
 ## Çalıştırma
 
@@ -9,12 +10,16 @@ npm install
 npx expo start
 ```
 
+Windows'ta kayıtlı Expo token'ı ile başlatmak için `baslat.cmd` de kullanılabilir.
+Supabase bağlantı bilgileri `.env` dosyasındadır (bkz. `.env.example`).
+
 Telefondaki **Expo Go** uygulamasıyla terminalde çıkan QR kodu okut. Telefon ve bilgisayar aynı Wi-Fi ağında olmalı.
 Tarayıcıda denemek için: `npx expo start --web`
 
 ## Test hesapları
 
-Kendi kendine kayıt yoktur; öğrenci hesaplarını yurt görevlisi açar (FR-05). Uygulama ilk açılışta bu hesapları cihazın yerel deposuna oluşturur (`src/modules/auth/seed.ts`).
+Kendi kendine kayıt yoktur; öğrenci hesaplarını yurt görevlisi açar (FR-05). Bu hesaplar Supabase veritabanında
+hazırdır (`supabase/seed.sql`); şifreler bcrypt ile saklanır.
 
 | Rol | E-posta | Şifre |
 |---|---|---|
@@ -25,9 +30,8 @@ Kendi kendine kayıt yoktur; öğrenci hesaplarını yurt görevlisi açar (FR-0
 
 ### Demo öğrencileri (20 kişi)
 
-Uygulama açılışında ayrıca 20 öğrenci hesabı oluşturulur ve oda sırasıyla (101, 102, … 301) ilk boş
-yataklara yerleştirilir; bunun için 3. kat (301–304) eklenir. Hepsinin şifresi `ogrenci123`
-(`src/modules/demoStudents.ts`).
+Veritabanında ayrıca 20 demo öğrencisi vardır; oda sırasıyla (101, 102, … 301) yerleştirilmiştir.
+Toplam 12 oda (3 kat, 32 yatak). Hepsinin şifresi `ogrenci123` (`supabase/seed.sql`).
 
 | Ad soyad | E-posta |
 |---|---|
@@ -54,13 +58,26 @@ yataklara yerleştirilir; bunun için 3. kat (301–304) eklenir. Hepsinin şifr
 
 ## Mimari
 
-Sunucu yok: tüm veriler cihazda AsyncStorage ile saklanır. Her modül kendi `repository` dosyası üzerinden veriye erişir, böylece ileride bir sunucuya geçmek yalnızca bu katmanı değiştirir (NFR-13).
+Veriler **Supabase**'de (PostgreSQL) tutulur. Giriş Supabase Auth ile yapılır, şifreler bcrypt ile saklanır (NFR-04).
+Her modül kendi `repository` dosyası üzerinden veriye erişir; ekranlar veritabanını doğrudan bilmez (NFR-13).
+
+Güvenlik veritabanının içindeki **satır düzeyi güvenlik (RLS)** politikalarıyla sağlanır (NFR-06, NFR-07):
+öğrenci yalnızca kendi izinlerini, kendi odasının arızalarını ve kendi katının duyurularını görür; başkalarının
+yalnızca adını görür (telefon/e-posta gizli). Teknik personel yalnızca kendine atanan arızaları günceller.
+Bir yatakta tek öğrenci kuralı (FR-07) veritabanı kısıtıyla korunur.
+
+Veritabanını sıfırdan kurmak için Supabase panelinde **SQL Editor**'da sırayla çalıştırın:
+
+1. `supabase/schema.sql`: tablolar, güvenlik politikaları, tetikleyiciler, hesap fonksiyonları
+2. `supabase/seed.sql`: test hesapları, odalar, menü, hoş geldin duyurusu
+
+Supabase panelinde **Authentication → Sign In / Providers → Allow new users to sign up** kapalı olmalıdır.
 
 ```
 src/
   app/            Ekranlar (Expo Router; her dosya bir ekran)
   components/     Ortak arayüz bileşenleri
-  core/           Depolama, şifreleme, tema
+  core/           Supabase bağlantısı, tema, tarih yardımcıları
   modules/
     auth/          Giriş, oturum, roller, öğrenci hesapları (FR-01, FR-02, FR-05)
     rooms/         Oda ve yatak ataması (FR-06..FR-09)
@@ -71,10 +88,17 @@ src/
     home/          Role göre ana ekran
 ```
 
+```
+supabase/
+  schema.sql      Tablolar, RLS politikaları, tetikleyiciler, SQL fonksiyonları
+  seed.sql        Demo verisi
+```
+
 ## Durum
 
 - [x] Adım 1: Proje iskeleti, giriş, rol tabanlı ana ekran, karanlık mod (FR-01, FR-02, NFR-04, NFR-09)
 - [x] Adım 2: Must gereksinimleri (oda, izin, arıza, duyuru, menü) + öğrenci hesabı açma (FR-05), acil duyuru (FR-25), menü girişi (FR-26)
+- [x] Bulut veritabanı: Supabase (PostgreSQL + Auth + RLS) (NFR-04, NFR-06, NFR-07, NFR-11)
 - [ ] Adım 3: Bildirimler
 - [ ] Adım 4: Should gereksinimleri (çamaşırhane, QR, fotoğraf, acil duyuru)
 - [ ] Adım 5: Could gereksinimleri

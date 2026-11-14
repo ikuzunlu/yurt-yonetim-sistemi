@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { AppText, Button, Card, Row, Screen, SuccessText, TextField } from '@/components/ui';
+import { AppText, Button, Card, ErrorText, Row, Screen, SuccessText, TextField } from '@/components/ui';
+import { AppError } from '@/core/collection';
 import { addDays, formatDay, formatDayLong, todayIso, weekStart } from '@/core/dates';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
@@ -18,6 +19,7 @@ function MenuEdit() {
   const [days, setDays] = useState<MenuDay[]>([]);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (data) setDays(data);
@@ -29,10 +31,16 @@ function MenuEdit() {
   }
 
   async function save() {
+    setError(null);
     setSaving(true);
-    await saveWeek(days);
-    setSaving(false);
-    setSaved(true);
+    try {
+      await saveWeek(days);
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof AppError ? e.message : 'Menü kaydedilemedi.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   function changeWeek(delta: number) {
@@ -58,6 +66,7 @@ function MenuEdit() {
           <TextField label="Akşam yemeği" icon="moon-outline" value={d.dinner} onChangeText={(t) => edit(d.id, 'dinner', t)} multiline />
         </Card>
       ))}
+      <ErrorText>{error}</ErrorText>
       <SuccessText>{saved ? 'Menü kaydedildi.' : null}</SuccessText>
       <Button title="Haftayı kaydet" icon="save-outline" onPress={save} loading={saving} />
     </Screen>

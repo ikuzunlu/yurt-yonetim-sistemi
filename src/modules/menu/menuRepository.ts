@@ -1,6 +1,5 @@
-import { collection } from '@/core/collection';
-import { addDays, todayIso, weekDays } from '@/core/dates';
-import { readJson, writeJson } from '@/core/storage';
+import { addDays, weekDays } from '@/core/dates';
+import { dbError, supabase, unwrap } from '@/core/supabase';
 
 /** Bir günün menüsü; id olarak ISO gün ("YYYY-AA-GG") kullanılır. */
 export interface MenuDay {
@@ -9,44 +8,55 @@ export interface MenuDay {
   dinner: string;
 }
 
-const menus = collection<MenuDay>('menu');
-const SEEDED_KEY = 'menu:seeded';
+interface MenuRow {
+  day: string;
+  breakfast: string;
+  dinner: string;
+}
 
-const SAMPLE: Omit<MenuDay, 'id'>[] = [
-  { breakfast: 'Haşlanmış yumurta, beyaz peynir, zeytin, domates, salatalık, çay', dinner: 'Mercimek çorbası, tavuk sote, pirinç pilavı, ayran' },
-  { breakfast: 'Menemen, kaşar peyniri, bal, tereyağı, çay', dinner: 'Ezogelin çorbası, kuru fasulye, bulgur pilavı, turşu' },
-  { breakfast: 'Patates kızartması, beyaz peynir, reçel, zeytin, çay', dinner: 'Domates çorbası, karnıyarık, makarna, yoğurt' },
-  { breakfast: 'Sucuklu yumurta, peynir, domates, çay', dinner: 'Yayla çorbası, etli nohut, pirinç pilavı, salata' },
-  { breakfast: 'Simit, kaşar peyniri, zeytin, tahin-pekmez, çay', dinner: 'Tarhana çorbası, fırın köfte, patates püresi, cacık' },
-  { breakfast: 'Omlet, beyaz peynir, domates, salatalık, çay', dinner: 'Mercimek çorbası, tavuk döner, bulgur pilavı, ayran' },
-  { breakfast: 'Serpme kahvaltı: peynir çeşitleri, yumurta, bal, kaymak, çay', dinner: 'Sebze çorbası, etli türlü, pirinç pilavı, sütlaç' },
-];
-
-/** Demo için bu haftanın ve gelecek haftanın menüsü. */
-export async function ensureSeeded(): Promise<void> {
-  if (await readJson<boolean>(SEEDED_KEY, false)) return;
-  const days = [...weekDays(todayIso()), ...weekDays(addDays(todayIso(), 7))];
-  await menus.replaceAll(days.map((id, i) => ({ id, ...SAMPLE[i % SAMPLE.length] })));
-  await writeJson(SEEDED_KEY, true);
+function fromRow(r: MenuRow): MenuDay {
+  return { id: r.day, breakfast: r.breakfast, dinner: r.dinner };
 }
 
 /** FR-27: tek bir günün menüsü (girilmemişse null). */
 export async function getMenu(day: string): Promise<MenuDay | null> {
-  return (await menus.get(day)) ?? null;
+  const { data, error } = await supabase
+    .from('menu_days')
+    .select('day, breakfast, dinner')
+    .eq('day', day)
+    .maybeSingle<MenuRow>();
+  if (error) throw dbError(error);
+  return data ? fromRow(data) : null;
 }
 
 /** FR-27: verilen günün haftası (pazartesi-pazar); girilmeyen günler boş gelir. */
 export async function getWeek(day: string): Promise<MenuDay[]> {
-  const all = await menus.all();
-  return weekDays(day).map((id) => all.find((m) => m.id === id) ?? { id, breakfast: '', dinner: '' });
+  const days = weekDays(day);
+  const rows = unwrap(
+    await supabase
+      .from('menu_days')
+      .select('day, breakfast, dinner')
+      .gte('day', days[0])
+      .lte('day', addDays(days[0], 6))
+      .returns<MenuRow[]>(),
+  );
+  return days.map((id) => {
+    const r = rows.find((x) => x.day === id);
+    return r ? fromRow(r) : { id, breakfast: '', dinner: '' };
+  });
 }
 
 /** FR-26: görevli haftalık menüyü girer. Boş bırakılan günler silinir. */
 export async function saveWeek(days: MenuDay[]): Promise<void> {
-  const ids = new Set(days.map((d) => d.id));
-  const others = (await menus.all()).filter((m) => !ids.has(m.id));
-  const filled = days
-    .map((d) => ({ id: d.id, breakfast: d.breakfast.trim(), dinner: d.dinner.trim() }))
-    .filter((d) => d.breakfast || d.dinner);
-  await menus.replaceAll([...others, ...filled]);
+  const cleaned = days.map((d) => ({ day: d.id, breakfast: d.breakfast.trim(), dinner: d.dinner.trim() }));
+  const filled = cleaned.filter((d) => d.breakfast || d.dinner);
+  const empty = cleaned.filter((d) => !d.breakfast && !d.dinner).map((d) => d.day);
+  if (filled.length) {
+    const { error } = await supabase.from('menu_days').upsert(filled);
+    if (error) throw dbError(error, 'Menü kaydedilemedi.');
+  }
+  if (empty.length) {
+    const { error } = await supabase.from('menu_days').delete().in('day', empty);
+    if (error) throw dbError(error, 'Menü kaydedilemedi.');
+  }
 }

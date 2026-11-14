@@ -1,16 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { readJson, removeKey, writeJson } from '@/core/storage';
-import { ensureAllSeeded } from '@/modules/seed';
+import { supabase } from '@/core/supabase';
 
 import * as authRepository from './authRepository';
 import type { PublicUser } from './types';
 
-const SESSION_KEY = 'session';
-
 interface SessionValue {
   user: PublicUser | null;
-  /** Depo hazırlanıp kayıtlı oturum okunana kadar true. */
+  /** Kayıtlı oturum Supabase'den okunana kadar true. */
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -18,30 +15,35 @@ interface SessionValue {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
+/** Oturum Supabase Auth'ta tutulur; uygulama yeniden açılınca kaldığı yerden devam eder. */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    (async () => {
-      try {
-        await ensureAllSeeded();
-        const userId = await readJson<string | null>(SESSION_KEY, null);
-        if (userId) setUser(await authRepository.getUserById(userId));
-      } finally {
-        setLoading(false);
-      }
-    })();
+    let alive = true;
+    authRepository
+      .getCurrentUser()
+      .then((u) => alive && setUser(u))
+      .catch(() => alive && setUser(null))
+      .finally(() => alive && setLoading(false));
+
+    // Oturum başka bir yoldan kapanırsa (ör. süresi dolarsa) ekran da girişe döner.
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') setUser(null);
+    });
+    return () => {
+      alive = false;
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const u = await authRepository.login(email, password);
-    await writeJson(SESSION_KEY, u.id);
-    setUser(u);
+    setUser(await authRepository.login(email, password));
   }, []);
 
   const signOut = useCallback(async () => {
-    await removeKey(SESSION_KEY);
+    await authRepository.logout();
     setUser(null);
   }, []);
 

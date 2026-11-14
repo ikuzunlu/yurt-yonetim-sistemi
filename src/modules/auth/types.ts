@@ -6,7 +6,11 @@ export const ROLE_LABELS: Record<Role, string> = {
   teknik: 'Teknik Personel',
 };
 
-export interface User {
+/**
+ * Ekranlara verilen kullanıcı (profiles tablosu). Şifre burada yoktur; şifreler
+ * Supabase Auth'ta bcrypt ile saklanır (NFR-04).
+ */
+export interface PublicUser {
   id: string;
   email: string;
   fullName: string;
@@ -14,21 +18,27 @@ export interface User {
   active: boolean;
   phone?: string;
   emergencyContact?: string;
-  passwordHash: string;
-  salt: string;
 }
 
-/** Ekranlara verilen, şifre bilgisi içermeyen kullanıcı. */
-export type PublicUser = Omit<User, 'passwordHash' | 'salt'>;
+/** Veritabanındaki profiles satırı */
+export interface ProfileRow {
+  id: string;
+  email: string;
+  full_name: string;
+  role: Role;
+  active: boolean;
+  phone: string | null;
+  emergency_contact: string | null;
+}
 
-export function toPublic(user: User): PublicUser {
+export function fromProfileRow(r: ProfileRow): PublicUser {
   return {
-    id: user.id,
-    email: user.email,
-    fullName: user.fullName,
-    role: user.role,
-    active: user.active,
-    phone: user.phone,
-    emergencyContact: user.emergencyContact,
+    id: r.id,
+    email: r.email,
+    fullName: r.full_name,
+    role: r.role,
+    active: r.active,
+    phone: r.phone ?? undefined,
+    emergencyContact: r.emergency_contact ?? undefined,
   };
 }

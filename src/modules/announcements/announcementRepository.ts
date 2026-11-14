@@ -1,8 +1,5 @@
-import { AppError, collection } from '@/core/collection';
-import { newId } from '@/core/crypto';
-import { nowIso } from '@/core/dates';
-import { readJson, writeJson } from '@/core/storage';
-import { getStudentFloor } from '@/modules/rooms/roomRepository';
+import { AppError } from '@/core/collection';
+import { supabase, unwrap } from '@/core/supabase';
 
 export interface Announcement {
   id: string;
@@ -12,27 +9,32 @@ export interface Announcement {
   floor: number | null;
   /** FR-25 */
   urgent: boolean;
-  authorId: string;
+  authorId: string | null;
   createdAt: string;
 }
 
-const announcements = collection<Announcement>('announcements');
-const SEEDED_KEY = 'announcements:seeded';
+interface AnnouncementRow {
+  id: string;
+  title: string;
+  body: string;
+  floor: number | null;
+  urgent: boolean;
+  author_id: string | null;
+  created_at: string;
+}
 
-export async function ensureSeeded(): Promise<void> {
-  if (await readJson<boolean>(SEEDED_KEY, false)) return;
-  await announcements.replaceAll([
-    {
-      id: newId(),
-      title: 'Uygulamaya hoş geldiniz',
-      body: 'İzin talepleri, arıza bildirimleri ve yurt duyuruları artık bu uygulama üzerinden yürütülecektir.',
-      floor: null,
-      urgent: false,
-      authorId: 'system',
-      createdAt: nowIso(),
-    },
-  ]);
-  await writeJson(SEEDED_KEY, true);
+const COLUMNS = 'id, title, body, floor, urgent, author_id, created_at';
+
+function fromRow(r: AnnouncementRow): Announcement {
+  return {
+    id: r.id,
+    title: r.title,
+    body: r.body,
+    floor: r.floor,
+    urgent: r.urgent,
+    authorId: r.author_id,
+    createdAt: r.created_at,
+  };
 }
 
 /** FR-22 / FR-25: görevli tüm yurda veya bir kata duyuru yayınlar. */
@@ -44,28 +46,33 @@ export async function publishAnnouncement(
   const body = input.body.trim();
   if (title.length < 3) throw new AppError('Başlık en az 3 karakter olmalı.');
   if (body.length < 5) throw new AppError('Duyuru metnini yazın.');
-  return announcements.insert({
-    id: newId(),
-    title,
-    body,
-    floor: input.floor,
-    urgent: input.urgent,
-    authorId,
-    createdAt: nowIso(),
-  });
+  const row = unwrap(
+    await supabase
+      .from('announcements')
+      .insert({ title, body, floor: input.floor, urgent: input.urgent, author_id: authorId })
+      .select(COLUMNS)
+      .single<AnnouncementRow>(),
+    'Duyuru yayınlanamadı.',
+  );
+  return fromRow(row);
 }
 
-function newestFirst(a: Announcement, b: Announcement) {
-  return b.createdAt.localeCompare(a.createdAt);
+/**
+ * Yeniden eskiye duyurular. Öğrenciye hangilerinin görüneceğini (tüm yurt + kendi katı)
+ * veritabanındaki güvenlik kuralı belirler; görevli hepsini görür.
+ */
+async function listVisible(): Promise<Announcement[]> {
+  return unwrap(
+    await supabase.from('announcements').select(COLUMNS).order('created_at', { ascending: false }).returns<AnnouncementRow[]>(),
+  ).map(fromRow);
 }
 
-/** FR-24: öğrencinin görebileceği duyurular (tüm yurt + kendi katı), yeniden eskiye. */
-export async function listForStudent(studentId: string): Promise<Announcement[]> {
-  const floor = await getStudentFloor(studentId);
-  return (await announcements.all()).filter((a) => a.floor === null || a.floor === floor).sort(newestFirst);
+/** FR-24: öğrencinin görebileceği duyurular (süzme veritabanında, oturumdaki kullanıcıya göre). */
+export async function listForStudent(): Promise<Announcement[]> {
+  return listVisible();
 }
 
 /** Görevli için tüm duyurular. */
 export async function listAll(): Promise<Announcement[]> {
-  return (await announcements.all()).sort(newestFirst);
+  return listVisible();
 }
