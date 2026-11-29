@@ -1,3 +1,4 @@
+import { AppError } from '@/core/collection';
 import { dbError, supabase, unwrap } from '@/core/supabase';
 
 /** FR-28: makinenin şu anki durumu */
@@ -157,10 +158,19 @@ export async function finishUsage(id: string): Promise<void> {
   if (error) throw dbError(error, 'Kullanım bitirilemedi.');
 }
 
-/** FR-30: makinedeki QR okutuldu. Dönüş: 'basladi' | 'bitti' */
-export async function scanMachine(code: string): Promise<'basladi' | 'bitti'> {
-  const { data, error } = await supabase.rpc('laundry_scan', { p_code: code });
-  if (error) throw dbError(error, 'QR kod işlenemedi.');
+/** Rezervasyon saatinden 10 dk'dan daha erken okutuldu; istenirse yine de başlatılabilir. */
+export class EarlyStartError extends AppError {}
+
+/**
+ * FR-30: makinedeki QR okutuldu. Dönüş: 'basladi' | 'bitti'.
+ * force: deneme/sunum için erken başlatma kuralını atlar ("Yine de devam et").
+ */
+export async function scanMachine(code: string, force = false): Promise<'basladi' | 'bitti'> {
+  const { data, error } = await supabase.rpc('laundry_scan', { p_code: code, p_force: force });
+  if (error) {
+    if (error.code === 'P0010') throw new EarlyStartError(error.message);
+    throw dbError(error, 'QR kod işlenemedi.');
+  }
   return data as 'basladi' | 'bitti';
 }
 

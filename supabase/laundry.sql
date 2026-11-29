@@ -192,7 +192,10 @@ end $$;
 --   * öğrencinin bu makinede yakın zamanlı rezervasyonu varsa kullanımı başlatır,
 --   * zaten bu makineyi kullanıyorsa bitirir,
 --   * rezervasyonu yoksa ve makine şu an boşsa hemen kullanımı başlatır.
-create or replace function public.laundry_scan(p_code text)
+-- p_force (deneme/sunum için): rezervasyon saatinden 10 dk'dan daha erken okutulsa da başlatır.
+-- Erken okutma hatası ayrı bir kodla (P0010) döner; uygulama bu durumda "Yine de devam et" gösterir.
+drop function if exists public.laundry_scan(text);
+create or replace function public.laundry_scan(p_code text, p_force boolean default false)
 returns text language plpgsql security definer set search_path = public as $$
 declare
   v_machine laundry_machines;
@@ -213,9 +216,10 @@ begin
   end if;
 
   if found and v_res.machine_id = v_machine.id and v_res.status = 'rezerve' then
-    if now() < v_res.slot_start - interval '10 minutes' then
+    if not p_force and now() < v_res.slot_start - interval '10 minutes' then
       raise exception 'Rezervasyonun % saatinde. Saatinden en fazla 10 dk önce başlatabilirsin.',
-        to_char(v_res.slot_start at time zone 'Europe/Istanbul', 'HH24:MI');
+        to_char(v_res.slot_start at time zone 'Europe/Istanbul', 'HH24:MI')
+        using errcode = 'P0010';
     end if;
     -- Önceki dilimde makine hâlâ kullanılıyorsa bekle.
     if exists (select 1 from laundry_reservations where machine_id = v_machine.id and status = 'kullanimda') then
@@ -284,9 +288,9 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 revoke all on function public.laundry_reserve(uuid, timestamptz), public.laundry_cancel(uuid),
-  public.laundry_finish(uuid), public.laundry_scan(text), public.study_scan(text), public.study_occupancy() from public, anon;
+  public.laundry_finish(uuid), public.laundry_scan(text, boolean), public.study_scan(text), public.study_occupancy() from public, anon;
 grant execute on function public.laundry_reserve(uuid, timestamptz), public.laundry_cancel(uuid),
-  public.laundry_finish(uuid), public.laundry_scan(text), public.study_scan(text), public.study_occupancy() to authenticated;
+  public.laundry_finish(uuid), public.laundry_scan(text, boolean), public.study_scan(text), public.study_occupancy() to authenticated;
 
 -- ---------------------------------------------------------------------
 -- Demo verisi: 4 makine ve etüt salonu

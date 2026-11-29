@@ -9,17 +9,24 @@ import { AppText, Button, Card, TextField } from '@/components/ui';
 import { AppError } from '@/core/collection';
 import { radius, spacing, tint, useColors } from '@/core/theme';
 import { RoleGate } from '@/modules/auth/RoleGate';
-import { scanMachine } from '@/modules/laundry/laundryRepository';
+import { EarlyStartError, scanMachine } from '@/modules/laundry/laundryRepository';
 import { scanStudyRoom } from '@/modules/study/studyRepository';
 
-type Result = { ok: boolean; title: string; detail: string; target: '/student/laundry' | '/student/study' | null };
+type Result = {
+  ok: boolean;
+  title: string;
+  detail: string;
+  target: '/student/laundry' | '/student/study' | null;
+  /** Rezervasyon saatinden erken okutuldu: bu kod "Yine de devam et" ile zorla başlatılabilir. */
+  forceCode?: string;
+};
 
 /** QR kodun içeriğine göre çamaşır makinesi (FR-30/31) ya da etüt salonu (FR-34) işlemi yapar. */
-async function handleCode(raw: string): Promise<Result> {
+async function handleCode(raw: string, force = false): Promise<Result> {
   const code = raw.trim().toUpperCase();
   try {
     if (code.startsWith('YURT-CAMASIR')) {
-      const r = await scanMachine(code);
+      const r = await scanMachine(code, force);
       return r === 'basladi'
         ? { ok: true, title: 'Makine başlatıldı 🧺', detail: 'Kullanımın başladı. Bitince tekrar okut ya da uygulamadan bitir.', target: '/student/laundry' }
         : { ok: true, title: 'Kullanım bitti ✅', detail: 'Makine boşa çıkarıldı. Teşekkürler!', target: '/student/laundry' };
@@ -32,6 +39,9 @@ async function handleCode(raw: string): Promise<Result> {
     }
     return { ok: false, title: 'Tanınmayan QR kod', detail: 'Bu kod bir çamaşır makinesine ya da etüt salonuna ait değil.', target: null };
   } catch (e) {
+    if (e instanceof EarlyStartError) {
+      return { ok: false, title: 'Rezervasyon saatin henüz gelmedi', detail: e.message, target: null, forceCode: code };
+    }
     return { ok: false, title: 'İşlem yapılamadı', detail: e instanceof AppError ? e.message : 'Bir hata oluştu.', target: null };
   }
 }
@@ -51,11 +61,11 @@ function Scanner() {
   // Kamera aynı kodu saniyede birkaç kez okur; işlem bitene kadar yenilerini yok say.
   const locked = useRef(false);
 
-  async function process(data: string) {
-    if (locked.current) return;
+  async function process(data: string, force = false) {
+    if (locked.current && !force) return;
     locked.current = true;
     setBusy(true);
-    setResult(await handleCode(data));
+    setResult(await handleCode(data, force));
     setBusy(false);
   }
 
@@ -112,6 +122,16 @@ function Scanner() {
                 <AppText muted>{result.detail}</AppText>
               </View>
             </View>
+            {result.forceCode && (
+              // Deneme sürümü: sunumda rezervasyon saatini beklemeden başlatabilmek için.
+              <Button
+                variant="success"
+                icon="play"
+                title="Yine de devam et"
+                loading={busy}
+                onPress={() => process(result.forceCode!, true)}
+              />
+            )}
             {result.target && <Button title="Ayrıntıları gör" icon="arrow-forward" onPress={() => router.replace(result.target!)} />}
             <Button variant="outline" icon="scan" title="Tekrar okut" onPress={again} />
           </Card>
