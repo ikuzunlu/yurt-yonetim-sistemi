@@ -24,7 +24,7 @@ export const FEATURES_BY_ROLE: Record<Role, Feature[]> = {
     { key: 'menu', title: 'Yemek Menüsü', description: 'Haftanın menüsü', accent: 'menu', refs: 'FR-27', href: '/menu' },
     { key: 'room', title: 'Odam', description: 'Oda ve oda arkadaşların', accent: 'room', refs: 'FR-08', href: '/student/room' },
     { key: 'laundry', title: 'Çamaşırhane', description: 'Makine ve rezervasyon', accent: 'laundry', refs: 'FR-28..FR-33', href: '/student/laundry' },
-    { key: 'study', title: 'Etüt Salonu', description: 'Doluluk, QR giriş-çıkış', accent: 'study', refs: 'FR-34, FR-35', href: '/student/study' },
+    { key: 'study', title: 'Etüt Salonları', description: 'Her katta bir salon', accent: 'study', refs: 'FR-34, FR-35', href: '/student/study' },
   ],
   gorevli: [
     { key: 'leave-approvals', title: 'İzin Onayları', description: 'Bekleyen talepler', accent: 'leave', refs: 'FR-12', href: '/staff/leaves' },

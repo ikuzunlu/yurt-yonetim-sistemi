@@ -70,13 +70,15 @@ Veritabanını sıfırdan kurmak için Supabase panelinde **SQL Editor**'da sır
 
 1. `supabase/schema.sql`: tablolar, güvenlik politikaları, tetikleyiciler, hesap fonksiyonları
 2. `supabase/notifications.sql`: bildirimler (tablo, tetikleyiciler, push gönderimi)
-3. `supabase/laundry.sql`: QR ile çamaşırhane ve etüt salonu (tablolar, kurallar, zamanlayıcı, 4 makine + salon)
+3. `supabase/laundry.sql`: QR ile çamaşırhane ve etüt salonları (tablolar, kurallar, zamanlayıcı, 4 makine + her katta 1 salon)
 4. `supabase/seed.sql`: test hesapları, odalar, menü, hoş geldin duyurusu
+5. `supabase/menu.sql`: 2 haftalık yemek menüsü (23 Kasım – 6 Aralık 2026)
 
 ### QR ile çamaşırhane ve etüt salonu (FR-28..FR-35)
 
-Makinelerin ve etüt salonunun üzerinde birer QR kod vardır (görevli **QR Kodları** ekranından görüp yazdırabilir):
-`YURT-CAMASIR-1` … `YURT-CAMASIR-4`, `YURT-ETUT-1`. Öğrenci uygulamada **QR Okut** ile kamerayı açar.
+Makinelerin ve her kattaki etüt salonunun üzerinde birer QR kod vardır: `YURT-CAMASIR-1` … `YURT-CAMASIR-4`,
+`YURT-ETUT-1` … `YURT-ETUT-3`. Görevli **QR Kodları** ekranında listeden birine dokununca o kod büyük açılır
+(okuturken kodlar karışmasın diye). Öğrenci uygulamada **QR Okut** ile kamerayı açar.
 
 - Makinelerin anlık durumu: Boş / Rezerve / Kullanımda (FR-28)
 - Bugün ve yarın için 1 saatlik rezervasyon; dolu saat seçilemez (FR-29)
@@ -84,7 +86,8 @@ Makinelerin ve etüt salonunun üzerinde birer QR kod vardır (görevli **QR Kod
 - Rezervasyona 10 dk kala hatırlatma bildirimi (FR-32)
 - Saatinden 15 dk sonra QR ile başlatılmayan rezervasyon otomatik iptal (FR-33); bunu veritabanında her
   dakika çalışan `pg_cron` zamanlayıcısı yapar
-- Etüt salonu: QR ile giriş-çıkış ve anlık doluluk yüzdesi (FR-34, FR-35)
+- Etüt salonları (her katta bir tane): QR ile giriş-çıkış ve her salonun anlık doluluk yüzdesi (FR-34, FR-35).
+  Başka bir salonun QR'ı okutulursa öğrenci öncekinden otomatik çıkar.
 
 Kamera tarayıcıda çalışmadığı için QR ekranında kodu elle yazma seçeneği de vardır.
 
@@ -121,7 +124,8 @@ src/
 supabase/
   schema.sql         Tablolar, RLS politikaları, tetikleyiciler, SQL fonksiyonları
   notifications.sql  Bildirim tablosu, tetikleyiciler, Expo push gönderimi
-  laundry.sql        Çamaşırhane ve etüt salonu: tablolar, QR fonksiyonları, zamanlayıcı
+  laundry.sql        Çamaşırhane ve etüt salonları: tablolar, QR fonksiyonları, zamanlayıcı
+  menu.sql           2 haftalık yemek menüsü
   seed.sql           Demo verisi
 ```
 

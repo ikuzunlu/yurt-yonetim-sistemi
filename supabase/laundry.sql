@@ -2,7 +2,7 @@
 -- Öğrenci yaşamı: QR ile çamaşırhane (FR-28..FR-33) ve etüt salonu (FR-34, FR-35)
 -- schema.sql ve notifications.sql'den SONRA çalıştırılır. Tekrar çalıştırılabilir.
 --
--- Makinelerin ve etüt salonunun üzerinde birer QR kod vardır (ör. "YURT-CAMASIR-1", "YURT-ETUT-1").
+-- Makinelerin ve her kattaki etüt salonunun üzerinde birer QR kod vardır (ör. "YURT-CAMASIR-1", "YURT-ETUT-2").
 -- Öğrenci uygulamadan bu kodu okutur; işlem veritabanındaki fonksiyonlarda yapılır.
 -- Rezervasyon saatinden 15 dk içinde QR ile başlatılmayan rezervasyon her dakika çalışan
 -- zamanlayıcıyla (pg_cron) iptal edilir; 10 dk kala öğrenciye hatırlatma bildirimi gider.
@@ -39,19 +39,28 @@ create unique index if not exists laundry_slot_unique on public.laundry_reservat
 create unique index if not exists laundry_one_active on public.laundry_reservations (student_id)
   where status in ('rezerve', 'kullanimda');
 
+-- Her katta bir etüt salonu (id = kat numarası).
 create table if not exists public.study_room (
-  id int primary key default 1 check (id = 1), -- tek salon
-  name text not null default 'Etüt Salonu',
+  id int primary key,
+  name text not null,
   code text not null unique,
+  floor int,
   capacity int not null check (capacity > 0)
 );
+-- Önceki sürümde tek salon vardı (id = 1 kısıtı); kat sütunu eklenir, kısıt kaldırılır.
+alter table public.study_room drop constraint if exists study_room_id_check;
+alter table public.study_room alter column id drop default;
+alter table public.study_room add column if not exists floor int;
 
 create table if not exists public.study_sessions (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.profiles (id) on delete cascade,
+  room_id int references public.study_room (id) on delete cascade,
   entered_at timestamptz not null default now(),
   left_at timestamptz
 );
+alter table public.study_sessions add column if not exists room_id int references public.study_room (id) on delete cascade;
+-- Bir öğrenci aynı anda yalnızca bir salonda olabilir.
 create unique index if not exists study_one_open on public.study_sessions (student_id) where left_at is null;
 
 grant select, insert, update, delete on public.laundry_machines, public.laundry_reservations,
@@ -237,7 +246,7 @@ end $$;
 -- Etüt salonu (FR-34, FR-35)
 -- ---------------------------------------------------------------------
 
--- QR okutunca: içerideyse çıkış, dışarıdaysa giriş (salon doluysa reddedilir).
+-- QR okutunca: o salondaysa çıkış; değilse giriş (başka bir salondaysa oradan otomatik çıkılır).
 create or replace function public.study_scan(p_code text)
 returns text language plpgsql security definer set search_path = public as $$
 declare
@@ -246,26 +255,32 @@ declare
 begin
   if public.my_role() is distinct from 'ogrenci' then raise exception 'Etüt girişi yalnızca öğrenciler içindir.'; end if;
   select * into v_room from study_room where code = upper(trim(p_code));
-  if not found then raise exception 'Bu QR kod etüt salonuna ait değil.'; end if;
+  if not found then raise exception 'Bu QR kod bir etüt salonuna ait değil.'; end if;
 
-  update study_sessions set left_at = now() where student_id = auth.uid() and left_at is null;
+  update study_sessions set left_at = now()
+  where student_id = auth.uid() and left_at is null and room_id = v_room.id;
   if found then return 'cikis'; end if;
 
-  select count(*) into v_inside from study_sessions where left_at is null;
-  if v_inside >= v_room.capacity then raise exception 'Etüt salonu şu an tamamen dolu.'; end if;
-  insert into study_sessions (student_id) values (auth.uid());
+  -- Başka bir salonda açık oturumu varsa kapat (öğrenci salon değiştirdi).
+  update study_sessions set left_at = now() where student_id = auth.uid() and left_at is null;
+
+  select count(*) into v_inside from study_sessions where left_at is null and room_id = v_room.id;
+  if v_inside >= v_room.capacity then raise exception '% şu an tamamen dolu.', v_room.name; end if;
+  insert into study_sessions (student_id, room_id) values (auth.uid(), v_room.id);
   return 'giris';
 end $$;
 
--- FR-35: anlık doluluk (öğrenciler başkalarının oturumlarını göremediği için sayıyı bu fonksiyon verir).
+-- FR-35: her salonun anlık doluluğu (öğrenciler başkalarının oturumlarını göremediği için sayıyı bu fonksiyon verir).
+drop function if exists public.study_occupancy();
 create or replace function public.study_occupancy()
-returns table (inside int, capacity int, me_inside boolean, room_name text)
+returns table (room_id int, room_name text, floor int, inside int, capacity int, me_inside boolean)
 language sql stable security definer set search_path = public as $$
-  select (select count(*)::int from study_sessions where left_at is null),
+  select r.id, r.name, r.floor,
+         (select count(*)::int from study_sessions s where s.left_at is null and s.room_id = r.id),
          r.capacity,
-         exists (select 1 from study_sessions where student_id = auth.uid() and left_at is null),
-         r.name
-  from study_room r where r.id = 1
+         exists (select 1 from study_sessions s where s.student_id = auth.uid() and s.left_at is null and s.room_id = r.id)
+  from study_room r
+  order by r.floor
 $$;
 
 revoke all on function public.laundry_reserve(uuid, timestamptz), public.laundry_cancel(uuid),
@@ -281,5 +296,10 @@ insert into public.laundry_machines (name, code, sort) values
   ('Makine 3', 'YURT-CAMASIR-3', 3), ('Makine 4', 'YURT-CAMASIR-4', 4)
 on conflict (name) do nothing;
 
-insert into public.study_room (id, name, code, capacity) values (1, 'Etüt Salonu', 'YURT-ETUT-1', 40)
-on conflict (id) do nothing;
+-- Her katta bir etüt salonu (odaların katlarıyla aynı: 1, 2, 3).
+insert into public.study_room (id, name, code, floor, capacity) values
+  (1, '1. Kat Etüt Salonu', 'YURT-ETUT-1', 1, 20),
+  (2, '2. Kat Etüt Salonu', 'YURT-ETUT-2', 2, 20),
+  (3, '3. Kat Etüt Salonu', 'YURT-ETUT-3', 3, 20)
+on conflict (id) do update set name = excluded.name, code = excluded.code, floor = excluded.floor, capacity = excluded.capacity;
+update public.study_sessions set room_id = 1 where room_id is null;

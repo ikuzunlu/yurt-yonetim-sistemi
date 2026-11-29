@@ -2,64 +2,90 @@ import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
 
-import { AppText, Badge, Button, Card, EmptyState, Row, Screen } from '@/components/ui';
-import { radius, spacing, tint, useColors } from '@/core/theme';
+import { AppText, Badge, Button, Card, EmptyState, IconBubble, Row, Screen } from '@/components/ui';
+import { ACCENTS, radius, spacing, tint, useColors } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
-import { getOccupancy } from '@/modules/study/studyRepository';
+import type { PublicUser } from '@/modules/auth/types';
+import { getMyRoom } from '@/modules/rooms/roomRepository';
+import { listStudyRooms, type StudyRoom } from '@/modules/study/studyRepository';
 
-/** FR-34 / FR-35: etüt salonu doluluğu ve QR ile giriş-çıkış. */
+/** FR-34 / FR-35: her kattaki etüt salonunun doluluğu ve QR ile giriş-çıkış. */
 export default function StudyScreen() {
-  return <RoleGate roles={['ogrenci']}>{() => <Study />}</RoleGate>;
+  return <RoleGate roles={['ogrenci']}>{(user) => <Study user={user} />}</RoleGate>;
 }
 
-function Study() {
-  const c = useColors();
-  const load = useCallback(() => getOccupancy(), []);
-  const { data, loaded, reload } = useFocusData(load);
+function Study({ user }: { user: PublicUser }) {
+  const load = useCallback(async () => {
+    const [rooms, myRoom] = await Promise.all([listStudyRooms(), getMyRoom(user.id)]);
+    return { rooms, myFloor: myRoom?.floor ?? null };
+  }, [user.id]);
+  const { data, reload } = useFocusData(load);
 
-  if (!loaded) return <Screen title="Etüt Salonu">{null}</Screen>;
-  if (!data)
-    return (
-      <Screen title="Etüt Salonu" accent="study">
-        <EmptyState text="Etüt salonu bilgisi bulunamadı." />
-      </Screen>
-    );
-
-  const pct = Math.round((data.inside / data.capacity) * 100);
-  const color = pct >= 90 ? c.danger : pct >= 60 ? c.warning : c.success;
-  const label = pct >= 90 ? 'Neredeyse dolu' : pct >= 60 ? 'Kalabalık' : 'Rahat';
+  const inside = data?.rooms.find((r) => r.meInside);
+  // Öğrencinin kendi katındaki salon en üstte gösterilir.
+  const rooms = [...(data?.rooms ?? [])].sort(
+    (a, b) => Number(b.floor === data?.myFloor) - Number(a.floor === data?.myFloor) || a.floor - b.floor,
+  );
 
   return (
-    <Screen title={data.roomName} subtitle="Anlık doluluk" accent="study" onRefresh={reload}>
-      <Card style={{ alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl }}>
-        <Text style={{ fontSize: 56, fontWeight: '800', color }}>%{pct}</Text>
-        <AppText muted>
-          {data.inside} / {data.capacity} kişi içeride
-        </AppText>
-        <View style={{ alignSelf: 'stretch', height: 12, borderRadius: radius.pill, backgroundColor: tint(color, 0.18), overflow: 'hidden' }}>
-          <View style={{ width: `${Math.min(pct, 100)}%`, height: '100%', backgroundColor: color, borderRadius: radius.pill }} />
-        </View>
-        <Badge label={label} tone={pct >= 90 ? 'danger' : pct >= 60 ? 'warning' : 'success'} />
-      </Card>
-
-      <Card>
+    <Screen title="Etüt Salonları" subtitle="Her katta bir salon · anlık doluluk" accent="study" onRefresh={reload}>
+      <Card stripe={inside ? ACCENTS.study.color : undefined}>
         <Row style={{ justifyContent: 'space-between' }}>
           <AppText variant="subtitle">Durumun</AppText>
-          <Badge label={data.meInside ? 'İçeridesin' : 'Dışarıdasın'} tone={data.meInside ? 'primary' : 'neutral'} icon={data.meInside ? 'enter' : 'exit'} />
+          <Badge
+            label={inside ? `${inside.name}` : 'Salonda değilsin'}
+            tone={inside ? 'primary' : 'neutral'}
+            icon={inside ? 'enter' : 'exit'}
+          />
         </Row>
         <AppText muted>
-          {data.meInside
+          {inside
             ? 'Çıkarken kapıdaki QR kodu tekrar okutmayı unutma.'
-            : 'Salona girerken kapıdaki QR kodu okut.'}
+            : 'Bir salona girerken kapısındaki QR kodu okut.'}
         </AppText>
       </Card>
 
       <Button
         icon="qr-code-outline"
-        title={data.meInside ? 'QR ile çıkış yap' : 'QR ile giriş yap'}
+        title={inside ? 'QR ile çıkış yap' : 'QR ile giriş yap'}
         onPress={() => router.push('/scan')}
       />
+
+      {data && rooms.length === 0 && <EmptyState text="Etüt salonu bulunamadı." />}
+      {rooms.map((r) => (
+        <RoomCard key={r.id} room={r} mine={r.floor === data?.myFloor} />
+      ))}
     </Screen>
+  );
+}
+
+function RoomCard({ room: r, mine }: { room: StudyRoom; mine: boolean }) {
+  const c = useColors();
+  const pct = r.capacity ? Math.round((r.inside / r.capacity) * 100) : 0;
+  const color = pct >= 90 ? c.danger : pct >= 60 ? c.warning : c.success;
+  const label = pct >= 90 ? 'Neredeyse dolu' : pct >= 60 ? 'Kalabalık' : 'Rahat';
+  return (
+    <Card stripe={r.meInside ? ACCENTS.study.color : undefined}>
+      <Row style={{ gap: 12 }}>
+        <IconBubble icon="library" color={ACCENTS.study.color} size={44} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <AppText variant="subtitle">{r.name}</AppText>
+          <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+            {mine && <Badge label="Senin katın" tone="primary" icon="home" />}
+            {r.meInside && <Badge label="Buradasın" tone="primary" icon="enter" />}
+            <Badge label={label} tone={pct >= 90 ? 'danger' : pct >= 60 ? 'warning' : 'success'} />
+          </Row>
+        </View>
+        <Text style={{ fontSize: 26, fontWeight: '800', color }}>%{pct}</Text>
+      </Row>
+      <View
+        style={{ height: 10, borderRadius: radius.pill, backgroundColor: tint(color, 0.18), overflow: 'hidden', marginTop: spacing.sm }}>
+        <View style={{ width: `${Math.min(pct, 100)}%`, height: '100%', backgroundColor: color, borderRadius: radius.pill }} />
+      </View>
+      <AppText muted variant="caption">
+        {r.inside} / {r.capacity} kişi içeride
+      </AppText>
+    </Card>
   );
 }

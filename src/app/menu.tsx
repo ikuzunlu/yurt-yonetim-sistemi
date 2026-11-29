@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Badge, Card, Row, Screen } from '@/components/ui';
-import { formatDayLong, todayIso } from '@/core/dates';
+import { AppText, Badge, Card, Row, Screen, Tabs } from '@/components/ui';
+import { addDays, formatDayLong, todayIso } from '@/core/dates';
 import { ACCENTS, radius, spacing, useColors } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
@@ -16,11 +16,22 @@ export default function MenuScreen() {
 
 function WeekMenu() {
   const today = todayIso();
-  const load = useCallback(() => getWeek(today), [today]);
+  const [week, setWeek] = useState<'bu' | 'gelecek'>('bu');
+  // Gelecek hafta: bugünden 7 gün sonrasının haftası.
+  const ref = week === 'bu' ? today : addDays(today, 7);
+  const load = useCallback(() => getWeek(ref), [ref]);
   const { data, reload } = useFocusData(load);
 
   return (
-    <Screen title="Yemek Menüsü" subtitle="Bu haftanın kahvaltı ve akşam yemekleri" accent="menu" onRefresh={reload}>
+    <Screen title="Yemek Menüsü" subtitle="Kahvaltı ve akşam yemekleri" accent="menu" onRefresh={reload}>
+      <Tabs
+        value={week}
+        onChange={setWeek}
+        tabs={[
+          { value: 'bu', label: 'Bu hafta', icon: 'today' },
+          { value: 'gelecek', label: 'Gelecek hafta', icon: 'calendar' },
+        ]}
+      />
       {data?.map((day) => {
         const isToday = day.id === today;
         const past = day.id < today;
