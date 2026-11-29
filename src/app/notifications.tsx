@@ -21,6 +21,7 @@ const KIND_STYLE: Record<NotificationKind, { icon: IconName; color: string }> = 
   izin: { icon: ACCENTS.leave.icon, color: ACCENTS.leave.color },
   duyuru: { icon: ACCENTS.announcements.icon, color: ACCENTS.announcements.color },
   ariza: { icon: ACCENTS.faults.icon, color: ACCENTS.faults.color },
+  camasir: { icon: ACCENTS.laundry.icon, color: ACCENTS.laundry.color },
 };
 
 /** FR-13 / FR-20 / FR-23: kullanıcının bildirimleri, yeniden eskiye; okunmamışlar vurgulu. */

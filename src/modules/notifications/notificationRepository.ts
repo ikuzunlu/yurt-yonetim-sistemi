@@ -1,6 +1,6 @@
 import { dbError, supabase, unwrap } from '@/core/supabase';
 
-export type NotificationKind = 'izin' | 'duyuru' | 'ariza';
+export type NotificationKind = 'izin' | 'duyuru' | 'ariza' | 'camasir';
 
 export interface AppNotification {
   id: string;

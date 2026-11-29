@@ -23,7 +23,8 @@ export const FEATURES_BY_ROLE: Record<Role, Feature[]> = {
     { key: 'announcements', title: 'Duyurular', description: 'Yurttan haberler', accent: 'announcements', refs: 'FR-24', href: '/announcements' },
     { key: 'menu', title: 'Yemek Menüsü', description: 'Haftanın menüsü', accent: 'menu', refs: 'FR-27', href: '/menu' },
     { key: 'room', title: 'Odam', description: 'Oda ve oda arkadaşların', accent: 'room', refs: 'FR-08', href: '/student/room' },
-    { key: 'laundry', title: 'Çamaşırhane', description: 'Makine ve rezervasyon', accent: 'laundry', refs: 'FR-28, FR-29' },
+    { key: 'laundry', title: 'Çamaşırhane', description: 'Makine ve rezervasyon', accent: 'laundry', refs: 'FR-28..FR-33', href: '/student/laundry' },
+    { key: 'study', title: 'Etüt Salonu', description: 'Doluluk, QR giriş-çıkış', accent: 'study', refs: 'FR-34, FR-35', href: '/student/study' },
   ],
   gorevli: [
     { key: 'leave-approvals', title: 'İzin Onayları', description: 'Bekleyen talepler', accent: 'leave', refs: 'FR-12', href: '/staff/leaves' },
@@ -31,6 +32,7 @@ export const FEATURES_BY_ROLE: Record<Role, Feature[]> = {
     { key: 'announce', title: 'Duyurular', description: 'Yayınla ve gör', accent: 'announcements', refs: 'FR-22, FR-25', href: '/announcements' },
     { key: 'menu-edit', title: 'Menü Gir', description: 'Haftalık menü', accent: 'menu', refs: 'FR-26', href: '/staff/menu' },
     { key: 'students', title: 'Öğrenciler', description: 'Hesap aç, yönet', accent: 'students', refs: 'FR-05', href: '/staff/students' },
+    { key: 'qr-codes', title: 'QR Kodları', description: 'Makine ve etüt QR', accent: 'laundry', refs: 'FR-30, FR-34', href: '/staff/qr-codes' },
   ],
   teknik: [
     { key: 'fault-list', title: 'Arıza Talepleri', description: 'Sana atanan işler', accent: 'faults', refs: 'FR-18, FR-19', href: '/tech/faults' },

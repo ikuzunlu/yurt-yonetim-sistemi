@@ -22,6 +22,7 @@ const NotificationsContext = createContext<NotificationsValue>({ unread: 0, refr
 export function routeFor(kind: NotificationKind) {
   if (kind === 'izin') return '/student/leaves' as const;
   if (kind === 'ariza') return '/student/faults' as const;
+  if (kind === 'camasir') return '/student/laundry' as const;
   return '/announcements' as const;
 }
 

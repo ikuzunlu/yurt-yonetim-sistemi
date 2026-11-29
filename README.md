@@ -70,7 +70,23 @@ Veritabanını sıfırdan kurmak için Supabase panelinde **SQL Editor**'da sır
 
 1. `supabase/schema.sql`: tablolar, güvenlik politikaları, tetikleyiciler, hesap fonksiyonları
 2. `supabase/notifications.sql`: bildirimler (tablo, tetikleyiciler, push gönderimi)
-3. `supabase/seed.sql`: test hesapları, odalar, menü, hoş geldin duyurusu
+3. `supabase/laundry.sql`: QR ile çamaşırhane ve etüt salonu (tablolar, kurallar, zamanlayıcı, 4 makine + salon)
+4. `supabase/seed.sql`: test hesapları, odalar, menü, hoş geldin duyurusu
+
+### QR ile çamaşırhane ve etüt salonu (FR-28..FR-35)
+
+Makinelerin ve etüt salonunun üzerinde birer QR kod vardır (görevli **QR Kodları** ekranından görüp yazdırabilir):
+`YURT-CAMASIR-1` … `YURT-CAMASIR-4`, `YURT-ETUT-1`. Öğrenci uygulamada **QR Okut** ile kamerayı açar.
+
+- Makinelerin anlık durumu: Boş / Rezerve / Kullanımda (FR-28)
+- Bugün ve yarın için 1 saatlik rezervasyon; dolu saat seçilemez (FR-29)
+- Makinedeki QR okutulunca kullanım başlar, tekrar okutulunca ya da "Kullanımı bitir" ile biter (FR-30, FR-31)
+- Rezervasyona 10 dk kala hatırlatma bildirimi (FR-32)
+- Saatinden 15 dk sonra QR ile başlatılmayan rezervasyon otomatik iptal (FR-33); bunu veritabanında her
+  dakika çalışan `pg_cron` zamanlayıcısı yapar
+- Etüt salonu: QR ile giriş-çıkış ve anlık doluluk yüzdesi (FR-34, FR-35)
+
+Kamera tarayıcıda çalışmadığı için QR ekranında kodu elle yazma seçeneği de vardır.
 
 ### Bildirimler (FR-13, FR-20, FR-23)
 
@@ -96,6 +112,8 @@ src/
     announcements/ Duyurular, kata özel ve acil (FR-22, FR-24, FR-25)
     menu/          Yemek menüsü (FR-26, FR-27)
     notifications/ Bildirimler, zil, push kaydı (FR-13, FR-20, FR-23)
+    laundry/       Çamaşırhane: makine durumu, rezervasyon, QR (FR-28..FR-33)
+    study/         Etüt salonu: QR giriş-çıkış, doluluk (FR-34, FR-35)
     home/          Role göre ana ekran
 ```
 
@@ -103,6 +121,7 @@ src/
 supabase/
   schema.sql         Tablolar, RLS politikaları, tetikleyiciler, SQL fonksiyonları
   notifications.sql  Bildirim tablosu, tetikleyiciler, Expo push gönderimi
+  laundry.sql        Çamaşırhane ve etüt salonu: tablolar, QR fonksiyonları, zamanlayıcı
   seed.sql           Demo verisi
 ```
 
@@ -112,5 +131,6 @@ supabase/
 - [x] Adım 2: Must gereksinimleri (oda, izin, arıza, duyuru, menü) + öğrenci hesabı açma (FR-05), acil duyuru (FR-25), menü girişi (FR-26)
 - [x] Bulut veritabanı: Supabase (PostgreSQL + Auth + RLS) (NFR-04, NFR-06, NFR-07, NFR-11)
 - [x] Adım 3: Bildirimler: uygulama içi zil + realtime + push (FR-13, FR-20, FR-23) — Must listesi tamamlandı
-- [ ] Adım 4: Should gereksinimleri (çamaşırhane, QR, fotoğraf, acil duyuru)
+- [x] QR ile çamaşırhane ve etüt salonu (FR-28..FR-35)
+- [ ] Adım 4: Kalan Should gereksinimleri (arızaya fotoğraf, belirli günde izinliler listesi)
 - [ ] Adım 5: Could gereksinimleri

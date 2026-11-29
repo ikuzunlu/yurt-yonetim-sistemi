@@ -74,6 +74,7 @@ export const ACCENTS = {
   room: { color: '#0EA5E9', icon: 'bed' },
   laundry: { color: '#8B5CF6', icon: 'shirt' },
   students: { color: '#14B8A6', icon: 'people' },
+  study: { color: '#F59E0B', icon: 'library' },
 } satisfies Record<string, { color: string; icon: IconName }>;
 
 export type AccentKey = keyof typeof ACCENTS;
