@@ -1,4 +1,4 @@
-import Constants from 'expo-constants';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -33,6 +33,9 @@ export function getCurrentPushToken(): string | null {
  */
 export async function registerForPush(): Promise<string | null> {
   if (Platform.OS === 'web' || !Device.isDevice) return null;
+  // Expo Go'da Android'e uzaktan push gönderilemiyor (SDK 53'ten beri); denemek yalnızca
+  // ekranda uyarı çıkarır. Orada uygulama içi zil yeterli.
+  if (Platform.OS === 'android' && Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return null;
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
@@ -48,8 +51,8 @@ export async function registerForPush(): Promise<string | null> {
     const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
     currentToken = data;
     return data;
-  } catch (e) {
-    console.warn('Push bildirimi kaydı yapılamadı:', e);
+  } catch {
+    // Push kaydı yapılamazsa uygulama içi bildirimler (zil) yine çalışır.
     return null;
   }
 }
