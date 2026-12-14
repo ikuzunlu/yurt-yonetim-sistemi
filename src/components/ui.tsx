@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Stack } from 'expo-router';
+import { router, Stack, usePathname } from 'expo-router';
 import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, radius, spacing, useColors, type Colors, type IconName } from '@/core/theme';
 import { useThemeMode } from '@/core/themeMode';
 
-import { TabBar } from './TabBar';
+import { openedFromTabBar, TabBar } from './TabBar';
 
 /**
  * Koyu ya da yeşil kartların içinde yazılar açık renkte çizilmeli.
@@ -65,6 +65,21 @@ export function IconBubble({ icon, color, size = 44 }: { icon: IconName; color?:
 }
 
 /** Sayfa başlığı: büyük yazı + altında kısa açıklama. */
+/** Ana ekrandan açılan sekme sayfalarında başlığın üstündeki geri oku. */
+function BackButton() {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Geri"
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+      hitSlop={8}
+      style={({ pressed }) => ({ width: 44, height: 44, marginLeft: -10, marginBottom: -8, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+      <Ionicons name="chevron-back" size={28} color={c.text} />
+    </Pressable>
+  );
+}
+
 function PageTitle({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   const c = useColors();
   return (
@@ -76,6 +91,17 @@ function PageTitle({ title, subtitle, right }: { title: string; subtitle?: strin
       {right}
     </View>
   );
+}
+
+/**
+ * Sekme sayfası alt çubuktan açıldıysa geri oku olmaz.
+ * Ana ekrandaki bir kutudan ya da bildirimden açıldıysa geri gidilecek yer vardır: geri oku çıkar.
+ */
+function useTabBackButton(tab?: boolean) {
+  const pathname = usePathname();
+  // Alt çubuktan açıldığı bilgisi sayfa ilk çizilirken alınır; sonra değişmez.
+  const [fromTabBar] = useState(() => openedFromTabBar(pathname));
+  return !!tab && !fromTabBar;
 }
 
 /** Alt sayfalarda yalnızca geri oku olan sade başlık çubuğu; sekme sayfalarında başlık çubuğu yok. */
@@ -99,7 +125,8 @@ function ScreenHeader({ tab }: { tab?: boolean }) {
 
 /**
  * Sayfa iskeleti: başlık + kaydırılabilir içerik.
- * `tab` verilirse sayfa alt sekme çubuğunun bir sekmesidir: geri oku yok, altta sekme çubuğu var.
+ * `tab` verilirse sayfa alt sekme çubuğunun bir sekmesidir: altta sekme çubuğu var; alt çubuktan
+ * açıldıysa geri oku yok, ana ekrandan açıldıysa var.
  * `onRefresh` verilirse aşağı çekerek yenileme açılır.
  */
 export function Screen({
@@ -119,18 +146,20 @@ export function Screen({
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const showBack = useTabBackButton(tab);
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <ScreenHeader tab={tab} />
       <ScrollView
         contentContainerStyle={{
           padding: spacing.lg,
-          paddingTop: tab ? insets.top + spacing.lg : spacing.xs,
+          paddingTop: tab ? insets.top + (showBack ? spacing.xs : spacing.lg) : spacing.xs,
           gap: spacing.md,
           paddingBottom: 48,
         }}
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={false} onRefresh={onRefresh} /> : undefined}>
+        {showBack && <BackButton />}
         <PageTitle title={title} subtitle={subtitle} right={right} />
         {children}
       </ScrollView>
@@ -166,6 +195,7 @@ export function ListScreen<T>({
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const showBack = useTabBackButton(tab);
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <ScreenHeader tab={tab} />
@@ -175,6 +205,7 @@ export function ListScreen<T>({
         renderItem={({ item }) => renderItem(item)}
         ListHeaderComponent={
           <View style={{ gap: spacing.md, paddingBottom: spacing.md }}>
+            {showBack && <BackButton />}
             <PageTitle title={title} subtitle={subtitle} />
             {header}
           </View>
@@ -183,7 +214,7 @@ export function ListScreen<T>({
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         contentContainerStyle={{
           padding: spacing.lg,
-          paddingTop: tab ? insets.top + spacing.lg : spacing.xs,
+          paddingTop: tab ? insets.top + (showBack ? spacing.xs : spacing.lg) : spacing.xs,
           paddingBottom: 48,
         }}
         keyboardShouldPersistTaps="handled"

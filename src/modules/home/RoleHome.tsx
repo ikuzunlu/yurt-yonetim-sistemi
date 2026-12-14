@@ -6,7 +6,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NotificationBell } from '@/components/NotificationBell';
-import { goToTab, TabBar } from '@/components/TabBar';
+import { TabBar } from '@/components/TabBar';
 import { AppText, Avatar, Badge, Button, Card, ErrorText } from '@/components/ui';
 import { AppError } from '@/core/collection';
 import { formatDateTime, formatDay, todayIso } from '@/core/dates';
@@ -67,19 +67,17 @@ function Widget({
   label,
   children,
   href,
-  tab,
   variant = 'plain',
   style,
 }: {
   label: string;
   children: ReactNode;
   href: Href;
-  tab?: boolean;
   variant?: 'plain' | 'brand' | 'ink';
   style?: object;
 }) {
   return (
-    <Card variant={variant} onPress={() => (tab ? goToTab(href) : router.push(href))} style={{ ...styles.widget, ...style }}>
+    <Card variant={variant} onPress={() => router.push(href)} style={{ ...styles.widget, ...style }}>
       <AppText variant="label" muted>
         {label}
       </AppText>
@@ -155,7 +153,7 @@ function StudentHome({ user }: { user: PublicUser }) {
             Haftanın menüsü
           </AppText>
         </Widget>
-        <Widget label="İzinlerim" href="/student/leaves" tab variant="brand" style={{ minHeight: 150 }}>
+        <Widget label="İzinlerim" href="/student/leaves" variant="brand" style={{ minHeight: 150 }}>
           {leave ? (
             <>
               <AppText variant="subtitle" style={{ fontSize: 20, lineHeight: 25 }}>
@@ -252,7 +250,7 @@ function StaffHome({ user }: { user: PublicUser }) {
         </AppText>
       </Widget>
       <Pair>
-        <Widget label="Doluluk" href="/staff/rooms" tab style={{ minHeight: 140 }}>
+        <Widget label="Doluluk" href="/staff/rooms" style={{ minHeight: 140 }}>
           <Text style={[font('semibold'), { color: c.text, fontSize: 28 }]}>
             {data?.occupied ?? '–'}
             <Text style={[font('regular'), { color: c.textMuted, fontSize: 15 }]}> / {data?.capacity ?? '–'} yatak</Text>
@@ -315,7 +313,7 @@ function TechHome({ user }: { user: PublicUser }) {
             ['cozuldu', 'Çözülen'],
           ] as const
         ).map(([s, label]) => (
-          <Card key={s} onPress={() => goToTab('/tech/faults')} style={{ flex: 1, minHeight: 92, justifyContent: 'space-between' }}>
+          <Card key={s} onPress={() => router.push('/tech/faults')} style={{ flex: 1, minHeight: 92, justifyContent: 'space-between' }}>
             <AppText variant="label" muted>
               {label}
             </AppText>
@@ -358,7 +356,7 @@ function TechHome({ user }: { user: PublicUser }) {
               <Pressable
                 key={f.id}
                 accessibilityRole="button"
-                onPress={() => goToTab('/tech/faults')}
+                onPress={() => router.push('/tech/faults')}
                 style={[styles.jobRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }]}>
                 <View style={{ flex: 1 }}>
                   <AppText style={font('semibold')}>{f.roomNumber ? `Oda ${f.roomNumber}` : f.studentName}</AppText>

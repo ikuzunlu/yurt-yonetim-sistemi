@@ -43,9 +43,19 @@ export const TABS_BY_ROLE: Record<Role, { left: TabItem[]; center?: CenterAction
   },
 };
 
-/** Sekme sayfaları arasında geçiş: yığına eklemeden, animasyonsuz. */
-export function goToTab(href: Href) {
-  router.replace(href);
+/** Alt çubuktan en son hangi sayfanın ne zaman açıldığı; sayfa geri oku gösterip göstermeyeceğine buna bakar. */
+let lastTabOpen: { path: string; at: number } | null = null;
+
+/** Alt çubuktan sekme açma: yığına eklemeden, animasyonsuz. Özet'e dönerken alttaki ana ekrana iner. */
+export function goToTab(href: Href, path: string) {
+  lastTabOpen = { path, at: Date.now() };
+  if (path === '/home' && router.canDismiss()) router.dismissTo('/home');
+  else router.replace(href);
+}
+
+/** Bu sayfa az önce alt çubuktan mı açıldı? (Ana ekrandaki kutudan ya da bildirimden açıldıysa hayır.) */
+export function openedFromTabBar(path: string) {
+  return !!lastTabOpen && lastTabOpen.path === path && Date.now() - lastTabOpen.at < 2000;
 }
 
 /** Alt sekme çubuğu: Özet, rolün ana sayfaları, Duyurular, Profil. */
@@ -65,7 +75,7 @@ export function TabBar() {
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
         accessibilityLabel={t.label}
-        onPress={() => !active && goToTab(t.href)}
+        onPress={() => !active && goToTab(t.href, t.path)}
         style={styles.tab}>
         <Ionicons name={active ? t.iconActive : t.icon} size={24} color={active ? c.primary : c.textMuted} />
         <Text style={[styles.label, { color: active ? c.primary : c.textMuted }]}>{t.label}</Text>
