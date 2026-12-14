@@ -15,7 +15,6 @@ import {
   SuccessText,
 } from '@/components/ui';
 import { AppError } from '@/core/collection';
-import { ACCENTS } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
@@ -121,17 +120,16 @@ function RoomDetail() {
     <Screen
       title={`Oda ${room.number}`}
       subtitle={`${room.floor}. kat · ${room.occupied}/${room.capacity} yatak dolu`}
-      accent="room"
       onRefresh={reload}>
       <SuccessText>{message}</SuccessText>
       {room.beds.map((b) => {
         const isOpen = panel?.bed === b.bed;
         return (
-          <Card key={b.bed} stripe={b.student ? ACCENTS.room.color : undefined}>
+          <Card key={b.bed}>
             <Row style={{ gap: 12 }}>
               <IconBubble
                 icon={b.student ? 'person' : 'bed-outline'}
-                color={b.student ? ACCENTS.room.color : '#9CA3AF'}
+                color={b.student ? undefined : '#8A938D'}
                 size={40}
               />
               <View style={{ flex: 1 }}>

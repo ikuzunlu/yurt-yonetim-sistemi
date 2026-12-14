@@ -34,7 +34,7 @@ function NewLeave({ user }: { user: PublicUser }) {
   }
 
   return (
-    <Screen title="Yeni İzin" subtitle="Nereye, ne zaman gidiyorsun?" accent="leave">
+    <Screen title="Yeni İzin" subtitle="Nereye, ne zaman gidiyorsun?">
       <DateRangeField
         start={start}
         end={end}

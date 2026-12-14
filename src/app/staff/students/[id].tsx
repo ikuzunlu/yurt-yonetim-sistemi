@@ -19,7 +19,6 @@ import {
   SuccessText,
 } from '@/components/ui';
 import { AppError } from '@/core/collection';
-import { ACCENTS } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { setActive } from '@/modules/auth/authRepository';
 import { RoleGate } from '@/modules/auth/RoleGate';
@@ -74,7 +73,6 @@ function StudentDetail() {
     );
 
   const beds = data.emptyBeds.filter((b) => !roomQuery || b.roomNumber.startsWith(roomQuery.trim()));
-  const color = s.active ? ACCENTS.students.color : '#9CA3AF';
 
   return (
     <Screen title={s.fullName}>
@@ -83,7 +81,7 @@ function StudentDetail() {
 
       <Card>
         <Row style={{ gap: 14 }}>
-          <Avatar name={s.fullName} color={color} size={56} />
+          <Avatar name={s.fullName} size={56} strong={s.active} dimmed={!s.active} />
           <View style={{ flex: 1, gap: 4 }}>
             <AppText variant="subtitle" style={{ fontSize: 20 }}>
               {s.fullName}
@@ -99,7 +97,7 @@ function StudentDetail() {
 
       <SectionTitle>Oda</SectionTitle>
       {s.roomId ? (
-        <Card stripe={ACCENTS.room.color}>
+        <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <AppText variant="subtitle">
               Oda {s.roomNumber} · Yatak {s.bed}

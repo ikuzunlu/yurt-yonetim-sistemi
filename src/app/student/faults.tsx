@@ -25,7 +25,6 @@ function MyFaults({ user }: { user: PublicUser }) {
     <Screen
       title="Arıza Bildirimleri"
       subtitle="Odanın ve senin bildirimlerinin durumu"
-      accent="faults"
       onRefresh={reload}>
       <Button title="Yeni arıza bildir" icon="add-circle-outline" onPress={() => router.push('/student/faults/new')} />
       {/* Sekmeler her zaman görünür; hiç arıza yokken de sayılar 0 olarak çıkar. */}

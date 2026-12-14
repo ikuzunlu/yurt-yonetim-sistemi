@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
 
-import { AppText, Badge, Button, Card, EmptyState, IconBubble, Row, Screen } from '@/components/ui';
-import { ACCENTS, radius, spacing, tint, useColors } from '@/core/theme';
+import { AppText, Badge, Button, Card, EmptyState, Row, Screen } from '@/components/ui';
+import { font, spacing, useColors } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
@@ -29,28 +29,22 @@ function Study({ user }: { user: PublicUser }) {
   );
 
   return (
-    <Screen title="Etüt Salonları" subtitle="Her katta bir salon · anlık doluluk" accent="study" onRefresh={reload}>
-      <Card stripe={inside ? ACCENTS.study.color : undefined}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <AppText variant="subtitle">Durumun</AppText>
-          <Badge
-            label={inside ? `${inside.name}` : 'Salonda değilsin'}
-            tone={inside ? 'primary' : 'neutral'}
-            icon={inside ? 'enter' : 'exit'}
-          />
-        </Row>
-        <AppText muted>
-          {inside
-            ? 'Çıkarken kapıdaki QR kodu tekrar okutmayı unutma.'
-            : 'Bir salona girerken kapısındaki QR kodu okut.'}
-        </AppText>
-      </Card>
-
-      <Button
-        icon="qr-code-outline"
-        title={inside ? 'QR ile çıkış yap' : 'QR ile giriş yap'}
-        onPress={() => router.push('/scan')}
-      />
+    <Screen title="Etüt salonları" subtitle="Her katta bir salon. Girişte ve çıkışta QR okut." onRefresh={reload}>
+      {inside ? (
+        <Card variant="brand" style={{ gap: spacing.sm }}>
+          <AppText variant="label">Şu an buradasın</AppText>
+          <AppText variant="title" style={{ fontSize: 24 }}>
+            {inside.name}
+          </AppText>
+          <AppText variant="caption">Çıkarken kapıdaki QR kodu tekrar okutmayı unutma.</AppText>
+          <Button small variant="outline" icon="qr-code-outline" title="Çıkışta QR okut" onPress={() => router.push('/scan')} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
+        </Card>
+      ) : (
+        <Card style={{ gap: spacing.sm }}>
+          <AppText muted>Salonda değilsin. Bir salona girerken kapısındaki QR kodu okut.</AppText>
+          <Button small icon="qr-code-outline" title="QR ile giriş yap" onPress={() => router.push('/scan')} style={{ alignSelf: 'flex-start' }} />
+        </Card>
+      )}
 
       {data && rooms.length === 0 && <EmptyState text="Etüt salonu bulunamadı." />}
       {rooms.map((r) => (
@@ -63,29 +57,27 @@ function Study({ user }: { user: PublicUser }) {
 function RoomCard({ room: r, mine }: { room: StudyRoom; mine: boolean }) {
   const c = useColors();
   const pct = r.capacity ? Math.round((r.inside / r.capacity) * 100) : 0;
-  const color = pct >= 90 ? c.danger : pct >= 60 ? c.warning : c.success;
-  const label = pct >= 90 ? 'Neredeyse dolu' : pct >= 60 ? 'Kalabalık' : 'Rahat';
+  const full = pct >= 90;
+  const busy = pct >= 60;
+  const barColor = full ? c.danger : busy ? c.warning : c.primary;
   return (
-    <Card stripe={r.meInside ? ACCENTS.study.color : undefined}>
-      <Row style={{ gap: 12 }}>
-        <IconBubble icon="library" color={ACCENTS.study.color} size={44} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <AppText variant="subtitle">{r.name}</AppText>
-          <Row style={{ flexWrap: 'wrap', gap: 6 }}>
-            {mine && <Badge label="Senin katın" tone="primary" icon="home" />}
-            {r.meInside && <Badge label="Buradasın" tone="primary" icon="enter" />}
-            <Badge label={label} tone={pct >= 90 ? 'danger' : pct >= 60 ? 'warning' : 'success'} />
-          </Row>
-        </View>
-        <Text style={{ fontSize: 26, fontWeight: '800', color }}>%{pct}</Text>
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <AppText variant="subtitle">{r.name}</AppText>
+        <Text style={[font('regular'), { color: c.textMuted, fontSize: 15 }]}>
+          <Text style={[font('semibold'), { color: c.text }]}>{r.inside}</Text> / {r.capacity} kişi
+        </Text>
       </Row>
-      <View
-        style={{ height: 10, borderRadius: radius.pill, backgroundColor: tint(color, 0.18), overflow: 'hidden', marginTop: spacing.sm }}>
-        <View style={{ width: `${Math.min(pct, 100)}%`, height: '100%', backgroundColor: color, borderRadius: radius.pill }} />
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: c.surfaceAlt, overflow: 'hidden', marginTop: 6 }}>
+        <View style={{ width: `${Math.min(pct, 100)}%`, height: '100%', backgroundColor: barColor, borderRadius: 4 }} />
       </View>
-      <AppText muted variant="caption">
-        {r.inside} / {r.capacity} kişi içeride
-      </AppText>
+      {(mine || r.meInside || busy) && (
+        <Row style={{ flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+          {mine && <Badge label="Senin katın" tone="primary" />}
+          {r.meInside && <Badge label="Buradasın" tone="primary" />}
+          {full ? <Badge label="Neredeyse dolu" tone="danger" /> : busy ? <Badge label="Kalabalık" tone="warning" /> : null}
+        </Row>
+      )}
     </Card>
   );
 }

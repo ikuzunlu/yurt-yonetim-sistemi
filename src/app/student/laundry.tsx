@@ -9,7 +9,6 @@ import {
   Card,
   Choice,
   ErrorText,
-  IconBubble,
   Meta,
   Row,
   Screen,
@@ -18,7 +17,6 @@ import {
   type Tone,
 } from '@/components/ui';
 import { AppError } from '@/core/collection';
-import { ACCENTS, useColors } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
@@ -86,7 +84,6 @@ function Laundry({ user }: { user: PublicUser }) {
     <Screen
       title="Çamaşırhane"
       subtitle={data ? `${free}/${data.machines.length} makine şu an boş` : undefined}
-      accent="laundry"
       onRefresh={reload}>
       <Button title="Makinedeki QR'ı okut" icon="qr-code-outline" onPress={() => router.push('/scan')} />
       <SuccessText>{message}</SuccessText>
@@ -119,10 +116,9 @@ function Laundry({ user }: { user: PublicUser }) {
 }
 
 function MyReservation({ r, onFinish, onCancel }: { r: Reservation; onFinish: () => void; onCancel: () => void }) {
-  const c = useColors();
   const using = r.status === 'kullanimda';
   return (
-    <Card stripe={using ? c.danger : c.warning}>
+    <Card variant="ink">
       <Row style={{ justifyContent: 'space-between' }}>
         <AppText variant="subtitle">{using ? 'Makine kullanımda' : 'Rezervasyonun'}</AppText>
         <Badge label={using ? 'Kullanımda' : 'Rezerve'} tone={using ? 'danger' : 'warning'} />
@@ -140,10 +136,10 @@ function MyReservation({ r, onFinish, onCancel }: { r: Reservation; onFinish: ()
       )}
       <Row style={{ marginTop: 8, flexWrap: 'wrap' }}>
         {using ? (
-          <Button small variant="success" icon="checkmark-done" title="Kullanımı bitir" onPress={onFinish} />
+          <Button small variant="light" icon="checkmark-done" title="Kullanımı bitir" onPress={onFinish} />
         ) : (
           <>
-            <Button small icon="qr-code-outline" title="QR ile başlat" onPress={() => router.push('/scan')} />
+            <Button small variant="light" icon="qr-code-outline" title="QR ile başlat" onPress={() => router.push('/scan')} />
             <Button small variant="outline" icon="close" title="İptal et" onPress={onCancel} />
           </>
         )}
@@ -171,7 +167,6 @@ function MachineCard({
   return (
     <Card>
       <Row style={{ gap: 12 }}>
-        <IconBubble icon="shirt" color={ACCENTS.laundry.color} size={44} />
         <View style={{ flex: 1, gap: 4 }}>
           <AppText variant="subtitle">{m.name}</AppText>
           <Badge label={s.label} tone={s.tone} icon={s.icon} />

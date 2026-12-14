@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { fonts } from '@/core/theme';
 import { AppText, Button, Card, ErrorText, Row, Screen, SuccessText, TextField } from '@/components/ui';
 import { AppError } from '@/core/collection';
 import { addDays, formatDay, formatDayLong, todayIso, weekStart } from '@/core/dates';
@@ -49,10 +50,10 @@ function MenuEdit() {
   }
 
   return (
-    <Screen title="Menü Gir" subtitle="Haftalık kahvaltı ve akşam yemeği" accent="menu">
+    <Screen title="Menü Gir" subtitle="Haftalık kahvaltı ve akşam yemeği">
       <Row style={{ justifyContent: 'space-between' }}>
         <Button small variant="soft" icon="chevron-back" title="Önceki" onPress={() => changeWeek(-1)} />
-        <AppText style={{ fontWeight: '600' }}>
+        <AppText style={{ fontFamily: fonts.semibold }}>
           {formatDay(week)} – {formatDay(addDays(week, 6))}
         </AppText>
         <Button small variant="soft" icon="chevron-forward" title="Sonraki" onPress={() => changeWeek(1)} />

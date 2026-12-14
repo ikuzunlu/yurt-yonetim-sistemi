@@ -12,7 +12,6 @@ import {
   Screen,
   SectionTitle,
   TextField,
-  useToneColor,
 } from '@/components/ui';
 import { AppError } from '@/core/collection';
 import { formatDateTime, formatDay } from '@/core/dates';
@@ -26,7 +25,7 @@ import {
   rejectLeave,
   type LeaveWithStudent,
 } from '@/modules/leave/leaveRepository';
-import { LEAVE_TONES, LeaveStatusBadge } from '@/modules/leave/LeaveStatusBadge';
+import { LeaveStatusBadge } from '@/modules/leave/LeaveStatusBadge';
 
 /** FR-12 / US-03: bekleyen izinler (en eski üstte); onay veya gerekçeli ret. */
 export default function LeaveApprovalsScreen() {
@@ -41,7 +40,7 @@ function LeaveApprovals({ user }: { user: PublicUser }) {
   const { data, reload } = useFocusData(load);
 
   return (
-    <Screen title="İzin Onayları" subtitle="En eski talep en üstte" accent="leave" onRefresh={reload}>
+    <Screen title="İzin Onayları" subtitle="En eski talep en üstte" onRefresh={reload}>
       <SectionTitle>Bekleyen ({data?.pending.length ?? 0})</SectionTitle>
       {data?.pending.length === 0 && <EmptyState icon="checkmark-done-outline" text="Bekleyen izin talebi yok." />}
       {data?.pending.map((l) => (
@@ -55,9 +54,8 @@ function LeaveApprovals({ user }: { user: PublicUser }) {
 }
 
 function DecidedLeave({ leave: l }: { leave: LeaveWithStudent }) {
-  const stripe = useToneColor(LEAVE_TONES[l.status]);
   return (
-    <Card stripe={stripe}>
+    <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <AppText variant="subtitle">{l.studentName}</AppText>
         <LeaveStatusBadge status={l.status} />
@@ -90,7 +88,7 @@ function PendingLeave({ leave, staffId, onDone }: { leave: LeaveWithStudent; sta
   }
 
   return (
-    <Card stripe={useToneColor('warning')}>
+    <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <AppText variant="subtitle">{leave.studentName}</AppText>
         <LeaveStatusBadge status={leave.status} />

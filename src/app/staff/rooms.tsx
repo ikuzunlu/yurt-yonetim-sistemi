@@ -15,7 +15,7 @@ import {
   Row,
   SearchBar,
 } from '@/components/ui';
-import { ACCENTS, radius, tint } from '@/core/theme';
+import { font, radius, useColors } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import { listRooms } from '@/modules/rooms/roomRepository';
@@ -61,8 +61,8 @@ function Rooms() {
   return (
     <ListScreen
       title="Oda Yönetimi"
+      tab
       subtitle="Odaya dokunarak yatak ata"
-      accent="room"
       onRefresh={reload}
       header={
         <>
@@ -102,6 +102,7 @@ function Rooms() {
 }
 
 function RoomRow({ room: r }: { room: RoomView }) {
+  const c = useColors();
   const full = r.occupied === r.capacity;
   const names = r.beds
     .filter((b) => b.student)
@@ -120,7 +121,7 @@ function RoomRow({ room: r }: { room: RoomView }) {
                 key={b.bed}
                 name={b.student ? 'person' : 'person-outline'}
                 size={14}
-                color={b.student ? ACCENTS.room.color : '#9CA3AF'}
+                color={b.student ? c.primary : c.textMuted}
               />
             ))}
           </Row>
@@ -133,35 +134,36 @@ function RoomRow({ room: r }: { room: RoomView }) {
 }
 
 function RoomNumber({ number, full }: { number: string; full: boolean }) {
-  const color = full ? '#9CA3AF' : ACCENTS.room.color;
+  const c = useColors();
   return (
     <View
       style={{
         width: 52,
         height: 44,
         borderRadius: 12,
-        backgroundColor: tint(color, 0.16),
+        backgroundColor: full ? c.surfaceAlt : c.primarySoft,
         alignItems: 'center',
         justifyContent: 'center',
       }}>
-      <Text style={{ color, fontWeight: '800', fontSize: 16 }}>{number}</Text>
+      <Text style={[font('semibold'), { color: full ? c.textMuted : c.onPrimarySoft, fontSize: 16 }]}>{number}</Text>
     </View>
   );
 }
 
 function OccupancySummary({ occupied, total, label }: { occupied: number; total: number; label: string }) {
+  const c = useColors();
   const pct = total ? Math.round((occupied / total) * 100) : 0;
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
         <AppText variant="subtitle">{label}</AppText>
-        <AppText variant="subtitle" style={{ color: ACCENTS.room.color }}>
+        <AppText variant="subtitle" style={{ color: c.primary }}>
           %{pct}
         </AppText>
       </Row>
       <View
-        style={{ height: 8, borderRadius: radius.pill, backgroundColor: tint(ACCENTS.room.color, 0.18), overflow: 'hidden' }}>
-        <View style={{ width: `${pct}%`, height: '100%', borderRadius: radius.pill, backgroundColor: ACCENTS.room.color }} />
+        style={{ height: 8, borderRadius: radius.pill, backgroundColor: c.primarySoft, overflow: 'hidden' }}>
+        <View style={{ width: `${pct}%`, height: '100%', borderRadius: radius.pill, backgroundColor: c.primary }} />
       </View>
       <AppText muted variant="caption">
         {occupied} dolu · {total - occupied} boş yatak · toplam {total}

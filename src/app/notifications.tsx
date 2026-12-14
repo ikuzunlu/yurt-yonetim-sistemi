@@ -17,11 +17,11 @@ import {
   type NotificationKind,
 } from '@/modules/notifications/notificationRepository';
 
-const KIND_STYLE: Record<NotificationKind, { icon: IconName; color: string }> = {
-  izin: { icon: ACCENTS.leave.icon, color: ACCENTS.leave.color },
-  duyuru: { icon: ACCENTS.announcements.icon, color: ACCENTS.announcements.color },
-  ariza: { icon: ACCENTS.faults.icon, color: ACCENTS.faults.color },
-  camasir: { icon: ACCENTS.laundry.icon, color: ACCENTS.laundry.color },
+const KIND_ICON: Record<NotificationKind, IconName> = {
+  izin: ACCENTS.leave.icon,
+  duyuru: ACCENTS.announcements.icon,
+  ariza: ACCENTS.faults.icon,
+  camasir: ACCENTS.laundry.icon,
 };
 
 /** FR-13 / FR-20 / FR-23: kullanıcının bildirimleri, yeniden eskiye; okunmamışlar vurgulu. */
@@ -52,7 +52,6 @@ function NotificationList({ user }: { user: PublicUser }) {
     <Screen
       title="Bildirimler"
       subtitle={unread ? `${unread} okunmamış bildirim` : 'Hepsi okundu'}
-      accent="announcements"
       onRefresh={reload}>
       {unread > 0 && <Button small variant="soft" icon="checkmark-done" title="Tümünü okundu işaretle" onPress={readAll} />}
       {data?.length === 0 && <EmptyState icon="notifications-off-outline" text="Henüz bildirimin yok." />}
@@ -63,11 +62,10 @@ function NotificationList({ user }: { user: PublicUser }) {
 
 function NotificationCard({ n, onPress }: { n: AppNotification; onPress: () => void }) {
   const c = useColors();
-  const s = KIND_STYLE[n.kind];
   return (
-    <Card onPress={onPress} stripe={n.read ? undefined : s.color} style={n.read ? { opacity: 0.7 } : undefined}>
+    <Card onPress={onPress} style={n.read ? { opacity: 0.7 } : undefined}>
       <Row style={{ gap: 12, alignItems: 'flex-start' }}>
-        <IconBubble icon={s.icon} color={s.color} size={40} />
+        <IconBubble icon={KIND_ICON[n.kind]} size={32} />
         <View style={{ flex: 1, gap: 2 }}>
           <AppText variant="subtitle" style={{ fontSize: 16 }}>
             {n.title}

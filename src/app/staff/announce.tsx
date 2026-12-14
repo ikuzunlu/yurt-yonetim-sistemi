@@ -40,7 +40,7 @@ function Announce({ user }: { user: PublicUser }) {
   }
 
   return (
-    <Screen title="Yeni Duyuru" subtitle="Tüm yurda ya da bir kata" accent="announcements">
+    <Screen title="Yeni Duyuru" subtitle="Tüm yurda ya da bir kata">
       <TextField label="Başlık" icon="text-outline" value={title} onChangeText={setTitle} />
       <TextField label="Duyuru metni" value={body} onChangeText={setBody} multiline />
       <Choice

@@ -1,19 +1,17 @@
 import { View } from 'react-native';
 
-import { AppText, Card, IconBubble, Meta, Row, useToneColor } from '@/components/ui';
+import { AppText, Card, IconBubble, Meta, Row } from '@/components/ui';
 import { formatDateTime } from '@/core/dates';
-import { ACCENTS } from '@/core/theme';
 
 import { FAULT_CATEGORY_LABELS, type FaultWithNames } from './faultRepository';
-import { FAULT_CATEGORY_ICONS, FAULT_TONES, FaultStatusBadge } from './FaultStatusBadge';
+import { FAULT_CATEGORY_ICONS, FaultStatusBadge } from './FaultStatusBadge';
 
 /** Öğrencinin gördüğü arıza kartı; kimin bildirdiğini de gösterir (mine = kendi bildirimi). */
 export function StudentFaultCard({ fault: f, mine }: { fault: FaultWithNames; mine: boolean }) {
-  const stripe = useToneColor(FAULT_TONES[f.status]);
   return (
-    <Card stripe={stripe}>
+    <Card>
       <Row style={{ gap: 12 }}>
-        <IconBubble icon={FAULT_CATEGORY_ICONS[f.category]} color={ACCENTS.faults.color} size={40} />
+        <IconBubble icon={FAULT_CATEGORY_ICONS[f.category]} size={32} />
         <View style={{ flex: 1, gap: 4 }}>
           <AppText variant="subtitle">{FAULT_CATEGORY_LABELS[f.category]}</AppText>
           <FaultStatusBadge status={f.status} />

@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addDays, formatDay, fromIsoDay, todayIso, toIsoDay, weekStart } from '@/core/dates';
-import { radius, spacing, tint, useColors } from '@/core/theme';
+import { radius, spacing, tint, useColors, fonts } from '@/core/theme';
 
 import { AppText, Button } from './ui';
 
@@ -56,12 +56,12 @@ export function DateRangeField({
               styles.field,
               { backgroundColor: c.surface, borderColor: value ? c.primary : c.border, opacity: pressed ? 0.8 : 1 },
             ]}>
-            <AppText variant="caption" muted style={{ fontWeight: '600' }}>
+            <AppText variant="caption" muted style={{ fontFamily: fonts.semibold }}>
               {labels[i]}
             </AppText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="calendar" size={16} color={value ? c.primary : c.textMuted} />
-              <Text style={{ color: value ? c.text : c.textMuted, fontSize: 15, fontWeight: value ? '700' : '400' }}>
+              <Text style={{ color: value ? c.text : c.textMuted, fontSize: 15, fontFamily: value ? fonts.semibold : fonts.regular }}>
                 {value ? shortDay(value) : 'Tarih seç'}
               </Text>
             </View>
@@ -212,7 +212,7 @@ function CalendarSheet({
                   <Text
                     style={{
                       fontSize: 15,
-                      fontWeight: edge ? '800' : '500',
+                      fontFamily: edge ? fonts.semibold : fonts.medium,
                       color: edge ? c.primaryText : disabled ? tint(c.textMuted, 0.4) : inMonth ? c.text : c.textMuted,
                       opacity: inMonth ? 1 : 0.45,
                     }}>
@@ -226,7 +226,7 @@ function CalendarSheet({
 
         <View style={[styles.summary, { backgroundColor: c.surfaceAlt }]}>
           <Ionicons name="airplane" size={18} color={c.primary} />
-          <AppText style={{ flex: 1, fontWeight: '600' }}>
+          <AppText style={{ flex: 1, fontFamily: fonts.semibold }}>
             {!start
               ? 'Başlangıç gününe dokun'
               : !end
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   navBtn: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '700' },
+  weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontFamily: fonts.semibold },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cellWrap: { width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' },
   rangeBand: { position: 'absolute', left: 0, right: 0, top: 4, bottom: 4 },

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button, Card, TextField } from '@/components/ui';
 import { AppError } from '@/core/collection';
-import { radius, spacing, tint, useColors } from '@/core/theme';
+import { font, radius, spacing, tint, useColors } from '@/core/theme';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import { EarlyStartError, scanMachine } from '@/modules/laundry/laundryRepository';
 import { scanStudyRoom } from '@/modules/study/studyRepository';
@@ -159,7 +159,7 @@ function Scanner() {
             accessibilityRole="button"
             onPress={() => setShowManual((v) => !v)}
             style={{ alignSelf: 'center', padding: spacing.sm }}>
-            <Text style={{ color: 'rgba(255,255,255,0.8)', textDecorationLine: 'underline' }}>
+            <Text style={[font('regular'), { color: 'rgba(255,255,255,0.8)', textDecorationLine: 'underline' }]}>
               QR okunmuyor mu? Kodu elle gir
             </Text>
           </Pressable>
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   tr: { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: radius.lg },
   bl: { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: radius.lg },
   br: { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: radius.lg },
-  hint: { color: '#FFFFFF', marginTop: spacing.xl, textAlign: 'center', paddingHorizontal: spacing.xl, fontSize: 15 },
+  hint: { color: '#FFFFFF', marginTop: spacing.xl, textAlign: 'center', paddingHorizontal: spacing.xl, fontSize: 15, ...font('regular') },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: spacing.lg },
   resultIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 });

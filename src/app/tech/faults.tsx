@@ -12,11 +12,9 @@ import {
   Row,
   Screen,
   SuccessText,
-  useToneColor,
 } from '@/components/ui';
 import { AppError } from '@/core/collection';
 import { formatDateTime } from '@/core/dates';
-import { ACCENTS } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
@@ -31,7 +29,6 @@ import {
 import {
   FAULT_CATEGORY_ICONS,
   FAULT_STATUS_ICONS,
-  FAULT_TONES,
   FaultStatusBadge,
   FaultStatusTabs,
 } from '@/modules/faults/FaultStatusBadge';
@@ -72,9 +69,9 @@ function TechFaults({ user }: { user: PublicUser }) {
 
   return (
     <Screen
-      title="Arıza Talepleri"
+      title="Arıza talepleri"
+      tab
       subtitle={data ? `${open} açık talep seni bekliyor` : undefined}
-      accent="faults"
       onRefresh={reload}>
       <FaultStatusTabs
         faults={data ?? []}
@@ -97,11 +94,10 @@ function TechFaults({ user }: { user: PublicUser }) {
 }
 
 function TechFaultCard({ fault: f, onStatus }: { fault: FaultWithNames; onStatus: (s: FaultStatus) => void }) {
-  const stripe = useToneColor(FAULT_TONES[f.status]);
   return (
-    <Card stripe={stripe}>
+    <Card>
       <Row style={{ gap: 12 }}>
-        <IconBubble icon={FAULT_CATEGORY_ICONS[f.category]} color={ACCENTS.faults.color} size={40} />
+        <IconBubble icon={FAULT_CATEGORY_ICONS[f.category]} size={32} />
         <View style={{ flex: 1, gap: 4 }}>
           <AppText variant="subtitle">{FAULT_CATEGORY_LABELS[f.category]}</AppText>
           <FaultStatusBadge status={f.status} />

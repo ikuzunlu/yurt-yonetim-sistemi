@@ -33,7 +33,7 @@ function NewStudent() {
   }
 
   return (
-    <Screen title="Yeni Öğrenci" subtitle="Giriş bilgilerini öğrenciye ilet" accent="students">
+    <Screen title="Yeni Öğrenci" subtitle="Giriş bilgilerini öğrenciye ilet">
       <TextField label="Ad soyad" icon="person-outline" value={fullName} onChangeText={setFullName} />
       <TextField
         label="Okul e-postası"

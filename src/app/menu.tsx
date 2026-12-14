@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText, Badge, Card, Row, Screen, Tabs } from '@/components/ui';
 import { addDays, formatDayLong, todayIso } from '@/core/dates';
-import { ACCENTS, radius, spacing, useColors } from '@/core/theme';
+import { radius, spacing, useColors } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import { getWeek } from '@/modules/menu/menuRepository';
@@ -23,7 +23,7 @@ function WeekMenu() {
   const { data, reload } = useFocusData(load);
 
   return (
-    <Screen title="Yemek Menüsü" subtitle="Kahvaltı ve akşam yemekleri" accent="menu" onRefresh={reload}>
+    <Screen title="Yemek Menüsü" subtitle="Kahvaltı ve akşam yemekleri" onRefresh={reload}>
       <Tabs
         value={week}
         onChange={setWeek}
@@ -36,10 +36,7 @@ function WeekMenu() {
         const isToday = day.id === today;
         const past = day.id < today;
         return (
-          <Card
-            key={day.id}
-            stripe={isToday ? ACCENTS.menu.color : undefined}
-            style={past ? { opacity: 0.55 } : undefined}>
+          <Card key={day.id} variant={isToday ? 'soft' : 'plain'} style={past ? { opacity: 0.55 } : undefined}>
             <Row style={{ justifyContent: 'space-between' }}>
               <AppText variant="subtitle" style={{ textTransform: 'capitalize' }}>
                 {formatDayLong(day.id)}
@@ -48,8 +45,8 @@ function WeekMenu() {
             </Row>
             {day.breakfast || day.dinner ? (
               <View style={{ gap: spacing.sm, marginTop: 4 }}>
-                <Meal icon="sunny" color="#F59E0B" label="Kahvaltı" text={day.breakfast} />
-                <Meal icon="moon" color="#6366F1" label="Akşam yemeği" text={day.dinner} />
+                <Meal icon="sunny-outline" label="Kahvaltı" text={day.breakfast} />
+                <Meal icon="moon-outline" label="Akşam yemeği" text={day.dinner} />
               </View>
             ) : (
               <AppText muted>Menü girilmedi.</AppText>
@@ -61,13 +58,13 @@ function WeekMenu() {
   );
 }
 
-function Meal({ icon, color, label, text }: { icon: 'sunny' | 'moon'; color: string; label: string; text: string }) {
+function Meal({ icon, label, text }: { icon: 'sunny-outline' | 'moon-outline'; label: string; text: string }) {
   const c = useColors();
   return (
-    <View style={[styles.meal, { backgroundColor: c.surfaceAlt }]}>
-      <Ionicons name={icon} size={18} color={color} />
+    <View style={[styles.meal, { backgroundColor: c.surface }]}>
+      <Ionicons name={icon} size={18} color={c.primary} />
       <View style={{ flex: 1 }}>
-        <AppText variant="caption" muted style={{ fontWeight: '700' }}>
+        <AppText variant="label" muted>
           {label}
         </AppText>
         <AppText>{text || '—'}</AppText>

@@ -12,7 +12,6 @@ import {
   normalizeSearch,
   SearchBar,
 } from '@/components/ui';
-import { ACCENTS } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import { listStudentsWithRooms, type StudentWithRoom } from '@/modules/rooms/roomRepository';
@@ -58,7 +57,6 @@ function Students() {
     <ListScreen
       title="Öğrenciler"
       subtitle={data ? `${counts.tumu} kayıtlı öğrenci` : undefined}
-      accent="students"
       onRefresh={reload}
       header={
         <>
@@ -87,7 +85,7 @@ function StudentRow({ student: s }: { student: StudentWithRoom }) {
   return (
     <ListRow
       dimmed={!s.active}
-      leading={<Avatar name={s.fullName} color={s.active ? ACCENTS.students.color : '#9CA3AF'} />}
+      leading={<Avatar name={s.fullName} dimmed={!s.active} />}
       title={s.fullName}
       subtitle={s.email}
       trailing={

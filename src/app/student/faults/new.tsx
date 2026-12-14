@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { AppText, Button, Card, Choice, ErrorText, Row, Screen, TextField } from '@/components/ui';
 import { AppError } from '@/core/collection';
 import { goBackOr } from '@/core/navigation';
-import { tint, useColors } from '@/core/theme';
+import { tint, useColors, fonts } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import type { PublicUser } from '@/modules/auth/types';
@@ -54,12 +54,12 @@ function NewFault({ user }: { user: PublicUser }) {
   const sameCategory = category ? (open ?? []).filter((f) => f.category === category) : [];
 
   return (
-    <Screen title="Arıza Bildir" subtitle="Sorunu seç, kısaca anlat" accent="faults">
+    <Screen title="Arıza Bildir" subtitle="Sorunu seç, kısaca anlat">
       {!!open?.length && (
         <Card style={{ backgroundColor: tint(c.warning, 0.1), borderColor: tint(c.warning, 0.4) }}>
           <Row>
             <Ionicons name="information-circle" size={20} color={c.warning} />
-            <AppText style={{ fontWeight: '700', flex: 1 }}>Odanda zaten {open.length} açık arıza var</AppText>
+            <AppText style={{ fontFamily: fonts.semibold, flex: 1 }}>Odanda zaten {open.length} açık arıza var</AppText>
           </Row>
           <AppText muted variant="caption">
             Aynı sorunsa tekrar bildirmene gerek yok; durumunu Arıza Bildirimleri ekranından takip edebilirsin.
@@ -77,7 +77,7 @@ function NewFault({ user }: { user: PublicUser }) {
       )}
       <Choice label="Kategori" options={CATEGORY_OPTIONS} value={category} onChange={setCategory} />
       {sameCategory.length > 0 && (
-        <AppText variant="caption" style={{ color: c.warning, fontWeight: '600' }}>
+        <AppText variant="caption" style={{ color: c.warning, fontFamily: fonts.semibold }}>
           Bu kategoride odanda zaten açık bir arıza var. Farklı bir sorunsa bildirmeye devam edebilirsin.
         </AppText>
       )}

@@ -39,13 +39,10 @@ export function FaultStatusTabs({
         label: FAULT_STATUS_LABELS[s],
         icon: FAULT_STATUS_ICONS[s],
         count: faults.filter((f) => f.status === s).length,
-        color: TAB_COLORS[s],
       }))}
     />
   );
 }
-
-const TAB_COLORS: Record<FaultStatus, string> = { beklemede: '#D97706', islemde: '#5B5BD6', cozuldu: '#059669' };
 
 export function FaultStatusBadge({ status }: { status: FaultStatus }) {
   return <Badge label={FAULT_STATUS_LABELS[status]} tone={FAULT_TONES[status]} icon={FAULT_STATUS_ICONS[status]} />;

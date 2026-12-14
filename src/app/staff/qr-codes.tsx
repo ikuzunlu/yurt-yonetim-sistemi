@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { AppText, Button, ListRow, IconBubble, Screen, SectionTitle } from '@/components/ui';
-import { ACCENTS, radius, spacing, useColors } from '@/core/theme';
+import { ACCENTS, font, radius, spacing, useColors, type IconName } from '@/core/theme';
 import { useFocusData } from '@/core/useFocusData';
 import { RoleGate } from '@/modules/auth/RoleGate';
 import { listMachineCodes } from '@/modules/laundry/laundryRepository';
@@ -22,27 +22,27 @@ export default function QrCodesScreen() {
 interface QrItem {
   title: string;
   code: string;
-  color: string;
-  icon: 'shirt' | 'library';
+  icon: IconName;
 }
 
 function QrCodes() {
+  const c = useColors();
   const load = useCallback(async () => ({ machines: await listMachineCodes(), rooms: await listStudyRoomCodes() }), []);
   const { data } = useFocusData(load);
   const [open, setOpen] = useState<QrItem | null>(null);
 
   return (
-    <Screen title="QR Kodları" subtitle="Koda dokun, büyük hâli açılsın" accent="laundry">
+    <Screen title="QR Kodları" subtitle="Koda dokun, büyük hâli açılsın">
       <SectionTitle>Çamaşır makineleri</SectionTitle>
       {data?.machines.map((m) => {
-        const item: QrItem = { title: m.name, code: m.code, color: ACCENTS.laundry.color, icon: 'shirt' };
+        const item: QrItem = { title: m.name, code: m.code, icon: ACCENTS.laundry.icon };
         return (
           <ListRow
             key={m.id}
-            leading={<IconBubble icon="shirt" color={item.color} size={40} />}
+            leading={<IconBubble icon={item.icon} size={32} />}
             title={m.name}
             subtitle={m.code}
-            trailing={<Ionicons name="qr-code-outline" size={22} color={item.color} />}
+            trailing={<Ionicons name="qr-code-outline" size={22} color={c.primary} />}
             onPress={() => setOpen(item)}
           />
         );
@@ -50,14 +50,14 @@ function QrCodes() {
 
       <SectionTitle>Etüt salonları</SectionTitle>
       {data?.rooms.map((r) => {
-        const item: QrItem = { title: r.name, code: r.code, color: ACCENTS.study.color, icon: 'library' };
+        const item: QrItem = { title: r.name, code: r.code, icon: ACCENTS.study.icon };
         return (
           <ListRow
             key={r.code}
-            leading={<IconBubble icon="library" color={item.color} size={40} />}
+            leading={<IconBubble icon={item.icon} size={32} />}
             title={r.name}
             subtitle={r.code}
-            trailing={<Ionicons name="qr-code-outline" size={22} color={item.color} />}
+            trailing={<Ionicons name="qr-code-outline" size={22} color={c.primary} />}
             onPress={() => setOpen(item)}
           />
         );
@@ -77,7 +77,7 @@ function QrModal({ item, onClose }: { item: QrItem | null; onClose: () => void }
           // İç kutuya dokunmak modalı kapatmasın.
           <Pressable style={[styles.box, { backgroundColor: c.surface }]} onPress={() => {}}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-              <IconBubble icon={item.icon} color={item.color} size={36} />
+              <IconBubble icon={item.icon} size={32} />
               <AppText variant="subtitle" style={{ fontSize: 20 }}>
                 {item.title}
               </AppText>
@@ -86,7 +86,7 @@ function QrModal({ item, onClose }: { item: QrItem | null; onClose: () => void }
             <View style={styles.qrWrap}>
               <QRCode value={item.code} size={240} />
             </View>
-            <Text style={{ color: c.textMuted, fontSize: 15, letterSpacing: 1 }}>{item.code}</Text>
+            <Text style={[font('regular'), { color: c.textMuted, fontSize: 15, letterSpacing: 1 }]}>{item.code}</Text>
             <AppText muted variant="caption" style={{ textAlign: 'center' }}>
               Öğrenci uygulamasında "QR Okut" ile bu kodu okutun.
             </AppText>
