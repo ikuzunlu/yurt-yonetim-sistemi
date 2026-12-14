@@ -210,7 +210,7 @@ export function ListScreen<T>({
             {header}
           </View>
         }
-        ListEmptyComponent={empty ? <>{empty}</> : undefined}
+        ListEmptyComponent={empty ? <View>{empty}</View> : undefined}
         ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
         contentContainerStyle={{
           padding: spacing.lg,
