@@ -315,7 +315,10 @@ function TechHome({ user }: { user: PublicUser }) {
             ['cozuldu', 'Çözülen'],
           ] as const
         ).map(([s, label]) => (
-          <Card key={s} onPress={() => router.push('/tech/faults')} style={{ flex: 1, minHeight: 92, justifyContent: 'space-between' }}>
+          <Card
+            key={s}
+            onPress={() => router.push({ pathname: '/tech/faults', params: { durum: s } })}
+            style={{ flex: 1, minHeight: 92, justifyContent: 'space-between' }}>
             <AppText variant="label" muted>
               {label}
             </AppText>

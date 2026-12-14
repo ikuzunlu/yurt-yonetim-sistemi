@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
@@ -26,7 +27,11 @@ function TechFaults({ user }: { user: PublicUser }) {
   const load = useCallback(() => listAssignedFaults(user.id), [user.id]);
   const { data, reload } = useFocusData(load);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<FaultStatus>('beklemede');
+  // Ana ekrandaki sayı kutusundan gelindiyse o durumun sekmesi açılır.
+  const { durum } = useLocalSearchParams<{ durum?: string }>();
+  const [tab, setTab] = useState<FaultStatus>(
+    durum && durum in FAULT_STATUS_LABELS ? (durum as FaultStatus) : 'beklemede',
+  );
 
   async function setStatus(id: string, status: FaultStatus) {
     setError(null);
