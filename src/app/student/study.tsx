@@ -20,7 +20,7 @@ function Study({ user }: { user: PublicUser }) {
     const [rooms, myRoom] = await Promise.all([listStudyRooms(), getMyRoom(user.id)]);
     return { rooms, myFloor: myRoom?.floor ?? null };
   }, [user.id]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'student/study');
 
   const inside = data?.rooms.find((r) => r.meInside);
   // Öğrencinin kendi katındaki salon en üstte gösterilir.

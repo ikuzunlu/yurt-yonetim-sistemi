@@ -32,7 +32,7 @@ export default function NotificationsScreen() {
 function NotificationList({ user }: { user: PublicUser }) {
   const { refresh } = useNotifications();
   const load = useCallback(() => listNotifications(user.id), [user.id]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'notifications');
   const unread = data?.filter((n) => !n.read).length ?? 0;
 
   async function open(n: AppNotification) {

@@ -60,7 +60,7 @@ function Laundry({ user }: { user: PublicUser }) {
     const [machines, mine] = await Promise.all([listMachines(), getMyActive(user.id)]);
     return { machines, mine };
   }, [user.id]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'student/laundry');
   const [openMachine, setOpenMachine] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

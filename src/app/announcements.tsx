@@ -26,7 +26,7 @@ function Announcements({ user }: { user: PublicUser }) {
     const [list, room] = await Promise.all([listForStudent(), getMyRoom(user.id)]);
     return { list, myFloor: room?.floor ?? null };
   }, [isStaff, user.id]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'announcements');
   const [filter, setFilter] = useState<Filter>('tumu');
 
   const all = data?.list ?? [];

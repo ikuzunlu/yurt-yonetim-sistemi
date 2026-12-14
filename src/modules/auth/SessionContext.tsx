@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { supabase } from '@/core/supabase';
+import { clearFocusDataCache } from '@/core/useFocusData';
 
 import * as authRepository from './authRepository';
 import type { PublicUser } from './types';
@@ -30,7 +31,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     // Oturum başka bir yoldan kapanırsa (ör. süresi dolarsa) ekran da girişe döner.
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') setUser(null);
+      if (event === 'SIGNED_OUT') {
+        clearFocusDataCache();
+        setUser(null);
+      }
     });
     return () => {
       alive = false;
@@ -39,11 +43,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    setUser(await authRepository.login(email, password));
+    const next = await authRepository.login(email, password);
+    clearFocusDataCache();
+    setUser(next);
   }, []);
 
   const signOut = useCallback(async () => {
     await authRepository.logout();
+    clearFocusDataCache();
     setUser(null);
   }, []);
 

@@ -28,7 +28,7 @@ interface QrItem {
 function QrCodes() {
   const c = useColors();
   const load = useCallback(async () => ({ machines: await listMachineCodes(), rooms: await listStudyRoomCodes() }), []);
-  const { data } = useFocusData(load);
+  const { data } = useFocusData(load, 'staff/qr-codes');
   const [open, setOpen] = useState<QrItem | null>(null);
 
   return (

@@ -16,7 +16,7 @@ export default function MyLeavesScreen() {
 
 function MyLeaves({ user }: { user: PublicUser }) {
   const load = useCallback(() => listMyLeaves(user.id), [user.id]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'student/leaves');
 
   return (
     <Screen title="İzinlerim" subtitle="Taleplerin ve durumları" tab onRefresh={reload}>

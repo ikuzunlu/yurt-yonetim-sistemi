@@ -17,7 +17,7 @@ export default function MyRoomScreen() {
 function MyRoom({ user }: { user: PublicUser }) {
   const c = useColors();
   const load = useCallback(() => getMyRoom(user.id), [user.id]);
-  const { data: room, loaded, reload } = useFocusData(load);
+  const { data: room, loaded, reload } = useFocusData(load, 'student/room');
 
   return (
     <Screen title="Odam" subtitle={room ? `${room.floor}. kat` : undefined} onRefresh={reload}>

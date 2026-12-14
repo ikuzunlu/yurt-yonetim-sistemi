@@ -33,7 +33,7 @@ type Availability = 'tumu' | 'bos' | 'dolu';
 
 function Rooms() {
   const load = useCallback(() => listRooms(), []);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'staff/rooms');
   const [floor, setFloor] = useState<string>('tumu');
   const [availability, setAvailability] = useState<Availability>('tumu');
   const [query, setQuery] = useState('');

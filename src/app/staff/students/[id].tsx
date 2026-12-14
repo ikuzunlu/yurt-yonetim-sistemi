@@ -45,7 +45,7 @@ function StudentDetail() {
     const emptyBeds = (await listBedOptions()).filter((b) => !b.occupantId);
     return { student, emptyBeds };
   }, [id]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, `staff/students/${id}`);
   const [message, setMessage] = useState<string | null>(created ? 'Hesap oluşturuldu. Şimdi odaya yerleştirebilirsin.' : null);
   const [error, setError] = useState<string | null>(null);
   const [roomQuery, setRoomQuery] = useState('');

@@ -25,7 +25,7 @@ export default function TechFaultsScreen() {
 
 function TechFaults({ user }: { user: PublicUser }) {
   const load = useCallback(() => listAssignedFaults(user.id), [user.id]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'tech/faults');
   const [error, setError] = useState<string | null>(null);
   // Ana ekrandaki sayı kutusundan gelindiyse o durumun sekmesi açılır.
   const { durum } = useLocalSearchParams<{ durum?: string }>();

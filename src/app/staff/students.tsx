@@ -28,7 +28,7 @@ export default function StudentsScreen() {
 
 function Students() {
   const load = useCallback(() => listStudentsWithRooms(), []);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'staff/students');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('tumu');
 

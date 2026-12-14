@@ -53,7 +53,7 @@ function RoomDetail() {
     }),
     [id],
   );
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, `staff/rooms/${id}`);
   const [panel, setPanel] = useState<Panel>(null);
   const [choice, setChoice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

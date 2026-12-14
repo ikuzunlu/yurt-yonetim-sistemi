@@ -130,7 +130,7 @@ async function loadStudent(user: PublicUser) {
 
 function StudentHome({ user }: { user: PublicUser }) {
   const load = useCallback(() => loadStudent(user), [user]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'home/student');
   const room = data?.room;
   const subtitle = room ? `Oda ${room.number}, ${room.floor}. kat` : ROLE_LABELS[user.role];
 
@@ -234,7 +234,7 @@ async function loadStaff() {
 
 function StaffHome({ user }: { user: PublicUser }) {
   const c = useColors();
-  const { data, reload } = useFocusData(loadStaff);
+  const { data, reload } = useFocusData(loadStaff, 'home/staff');
   const next = data?.pending[0];
   const pct = data && data.capacity ? Math.round((data.occupied / data.capacity) * 100) : 0;
 
@@ -281,7 +281,7 @@ function StaffHome({ user }: { user: PublicUser }) {
 function TechHome({ user }: { user: PublicUser }) {
   const c = useColors();
   const load = useCallback(() => listAssignedFaults(user.id), [user.id]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'home/tech');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

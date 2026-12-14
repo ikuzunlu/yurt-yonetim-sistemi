@@ -16,7 +16,7 @@ export default function MyFaultsScreen() {
 
 function MyFaults({ user }: { user: PublicUser }) {
   const load = useCallback(() => listMyFaults(user.id), [user.id]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'student/faults');
   const [tab, setTab] = useState<FaultStatus>('beklemede');
   // Liste en eski üstte sıralı gelir; seçili duruma göre süzülür.
   const visible = data?.filter((f) => f.status === tab) ?? [];

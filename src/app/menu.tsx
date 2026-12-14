@@ -20,7 +20,7 @@ function WeekMenu() {
   // Gelecek hafta: bugünden 7 gün sonrasının haftası.
   const ref = week === 'bu' ? today : addDays(today, 7);
   const load = useCallback(() => getWeek(ref), [ref]);
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'menu');
 
   return (
     <Screen title="Yemek Menüsü" subtitle="Kahvaltı ve akşam yemekleri" onRefresh={reload}>

@@ -37,7 +37,7 @@ function LeaveApprovals({ user }: { user: PublicUser }) {
     async () => ({ pending: await listPendingLeaves(), decided: (await listDecidedLeaves()).slice(0, 10) }),
     [],
   );
-  const { data, reload } = useFocusData(load);
+  const { data, reload } = useFocusData(load, 'staff/leaves');
 
   return (
     <Screen title="İzin Onayları" subtitle="En eski talep en üstte" onRefresh={reload}>
