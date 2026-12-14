@@ -1,18 +1,7 @@
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
-import {
-  AppText,
-  Card,
-  Choice,
-  EmptyState,
-  ErrorText,
-  IconBubble,
-  Meta,
-  Row,
-  Screen,
-  SuccessText,
-} from '@/components/ui';
+import { AppText, Button, Card, EmptyState, ErrorText, IconBubble, Meta, Row, Screen } from '@/components/ui';
 import { AppError } from '@/core/collection';
 import { formatDateTime } from '@/core/dates';
 import { useFocusData } from '@/core/useFocusData';
@@ -26,18 +15,7 @@ import {
   type FaultStatus,
   type FaultWithNames,
 } from '@/modules/faults/faultRepository';
-import {
-  FAULT_CATEGORY_ICONS,
-  FAULT_STATUS_ICONS,
-  FaultStatusBadge,
-  FaultStatusTabs,
-} from '@/modules/faults/FaultStatusBadge';
-
-const STATUS_OPTIONS = (Object.keys(FAULT_STATUS_LABELS) as FaultStatus[]).map((value) => ({
-  value,
-  label: FAULT_STATUS_LABELS[value],
-  icon: FAULT_STATUS_ICONS[value],
-}));
+import { FAULT_CATEGORY_ICONS, FaultStatusBadge, FaultStatusTabs } from '@/modules/faults/FaultStatusBadge';
 
 /** FR-18 / FR-19: teknik personel kendine atanan arızaları görür ve durumunu günceller. */
 export default function TechFaultsScreen() {
@@ -48,16 +26,15 @@ function TechFaults({ user }: { user: PublicUser }) {
   const load = useCallback(() => listAssignedFaults(user.id), [user.id]);
   const { data, reload } = useFocusData(load);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [tab, setTab] = useState<FaultStatus>('beklemede');
 
   async function setStatus(id: string, status: FaultStatus) {
     setError(null);
-    setMessage(null);
     try {
       await updateFaultStatus(id, user.id, status);
       await reload();
-      if (status !== tab) setMessage(`Talep "${FAULT_STATUS_LABELS[status]}" sekmesine taşındı.`);
+      // Talep yeni durumunun sekmesinde görünmeye devam eder; sonraki adım hemen oradan yapılır.
+      setTab(status);
     } catch (e) {
       setError(e instanceof AppError ? e.message : 'Durum güncellenemedi.');
     }
@@ -76,13 +53,9 @@ function TechFaults({ user }: { user: PublicUser }) {
       <FaultStatusTabs
         faults={data ?? []}
         value={tab}
-        onChange={(t) => {
-          setTab(t);
-          setMessage(null);
-        }}
+        onChange={setTab}
       />
       <ErrorText>{error}</ErrorText>
-      <SuccessText>{message}</SuccessText>
       {data && visible.length === 0 && (
         <EmptyState icon="checkmark-done-outline" text={`"${FAULT_STATUS_LABELS[tab]}" durumunda talep yok.`} />
       )}
@@ -109,8 +82,17 @@ function TechFaultCard({ fault: f, onStatus }: { fault: FaultWithNames; onStatus
         {f.roomNumber ? <Meta icon="bed-outline">Oda {f.roomNumber}</Meta> : null}
         <Meta icon="time-outline">{formatDateTime(f.createdAt)}</Meta>
       </Row>
-      <View style={{ marginTop: 8 }}>
-        <Choice label="Durumu güncelle" options={STATUS_OPTIONS} value={f.status} onChange={onStatus} />
+      <View style={{ marginTop: 8, gap: 8 }}>
+        {f.status === 'beklemede' && <Button title="İşe başla" icon="play" onPress={() => onStatus('islemde')} />}
+        {f.status === 'islemde' && (
+          <>
+            <Button title="Çözüldü olarak işaretle" icon="checkmark-done" onPress={() => onStatus('cozuldu')} />
+            <Button small variant="outline" title="Beklemeye geri al" onPress={() => onStatus('beklemede')} />
+          </>
+        )}
+        {f.status === 'cozuldu' && (
+          <Button small variant="outline" icon="refresh" title="Yeniden işleme al" onPress={() => onStatus('islemde')} />
+        )}
       </View>
     </Card>
   );

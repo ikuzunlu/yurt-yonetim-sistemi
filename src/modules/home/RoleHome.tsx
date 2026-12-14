@@ -288,13 +288,15 @@ function TechHome({ user }: { user: PublicUser }) {
   const count = (s: string) => data?.filter((f) => f.status === s).length ?? 0;
   // Liste en eski üstte gelir: sıradaki iş en eski bekleyen talep.
   const next = data?.find((f) => f.status === 'beklemede');
-  const others = (data ?? []).filter((f) => f.status !== 'cozuldu' && f.id !== next?.id).slice(0, 3);
+  // Üzerinde çalışılan işler ana ekranda kalır, "Çözüldü" tek dokunuşla işaretlenir.
+  const working = (data ?? []).filter((f) => f.status === 'islemde');
+  const others = (data ?? []).filter((f) => f.status === 'beklemede' && f.id !== next?.id).slice(0, 3);
 
-  async function start(id: string) {
+  async function setStatus(id: string, status: 'islemde' | 'cozuldu') {
     setError(null);
     setBusy(true);
     try {
-      await updateFaultStatus(id, user.id, 'islemde');
+      await updateFaultStatus(id, user.id, status);
       await reload();
     } catch (e) {
       setError(e instanceof AppError ? e.message : 'Durum güncellenemedi.');
@@ -323,13 +325,44 @@ function TechHome({ user }: { user: PublicUser }) {
       </View>
 
       <ErrorText>{error}</ErrorText>
+      {working.length > 0 && (
+        <>
+          <AppText variant="subtitle" style={{ marginTop: spacing.xs }}>
+            Şu an yaptığın {working.length > 1 ? 'işler' : 'iş'}
+          </AppText>
+          {working.map((f) => (
+            <Card key={f.id} variant="ink" style={{ gap: spacing.sm }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={[font('medium'), { color: c.inkAccent, fontSize: 13 }]}>{FAULT_CATEGORY_LABELS[f.category]}</Text>
+                <AppText variant="caption" muted>
+                  {formatDateTime(f.createdAt)}
+                </AppText>
+              </View>
+              <AppText variant="title" style={{ fontSize: 22 }}>
+                {f.roomNumber ? `Oda ${f.roomNumber}` : f.studentName}
+              </AppText>
+              <AppText muted>{f.description}</AppText>
+              <Button
+                title="Çözüldü olarak işaretle"
+                icon="checkmark-done"
+                variant="light"
+                loading={busy}
+                onPress={() => setStatus(f.id, 'cozuldu')}
+                style={{ marginTop: spacing.xs }}
+              />
+            </Card>
+          ))}
+        </>
+      )}
       <AppText variant="subtitle" style={{ marginTop: spacing.xs }}>
         Sıradaki iş
       </AppText>
       {next ? (
-        <Card variant="ink" style={{ gap: spacing.sm }}>
+        <Card variant={working.length > 0 ? 'plain' : 'ink'} style={{ gap: spacing.sm }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={[font('medium'), { color: c.inkAccent, fontSize: 13 }]}>{FAULT_CATEGORY_LABELS[next.category]}</Text>
+            <Text style={[font('medium'), { color: working.length > 0 ? c.primary : c.inkAccent, fontSize: 13 }]}>
+              {FAULT_CATEGORY_LABELS[next.category]}
+            </Text>
             <AppText variant="caption" muted>
               {formatDateTime(next.createdAt)}
             </AppText>
@@ -338,7 +371,14 @@ function TechHome({ user }: { user: PublicUser }) {
             {next.roomNumber ? `Oda ${next.roomNumber}` : next.studentName}
           </AppText>
           <AppText muted>{next.description}</AppText>
-          <Button title="İşe başla" variant="light" loading={busy} onPress={() => start(next.id)} style={{ marginTop: spacing.xs }} />
+          <Button
+            title="İşe başla"
+            icon="play"
+            variant={working.length > 0 ? 'soft' : 'light'}
+            loading={busy}
+            onPress={() => setStatus(next.id, 'islemde')}
+            style={{ marginTop: spacing.xs }}
+          />
         </Card>
       ) : (
         <Card>
@@ -349,7 +389,7 @@ function TechHome({ user }: { user: PublicUser }) {
       {others.length > 0 && (
         <>
           <AppText variant="subtitle" style={{ marginTop: spacing.xs }}>
-            Diğer işler
+            Bekleyen diğer işler
           </AppText>
           <Card style={{ padding: 0, gap: 0 }}>
             {others.map((f, i) => (
@@ -364,7 +404,7 @@ function TechHome({ user }: { user: PublicUser }) {
                     {FAULT_CATEGORY_LABELS[f.category]}. {f.description}
                   </AppText>
                 </View>
-                <Badge label={f.status === 'islemde' ? 'İşlemde' : 'Bekliyor'} tone={f.status === 'islemde' ? 'primary' : 'warning'} />
+                <Badge label="Bekliyor" tone="warning" />
               </Pressable>
             ))}
           </Card>
